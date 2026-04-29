@@ -6,6 +6,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import si.uni_lj.fe.tnuv.habittracker.databinding.ActivityMainBinding;
 
@@ -54,6 +55,7 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+
     private boolean loadFragment(Fragment fragment) {
         if (fragment != null) {
             getSupportFragmentManager()
@@ -64,4 +66,5 @@ public class MainActivity extends AppCompatActivity {
         }
         return false;
     }
+
 }

@@ -20,7 +20,6 @@
         android:id="@+id/container"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginBottom="56dp"
         app:layout_behavior="@string/appbar_scrolling_view_behavior"/>
 
     <!-- FAB -->
@@ -28,10 +27,13 @@
         android:id="@+id/fab"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_marginEnd="@dimen/fab_margin"
-        android:layout_marginBottom="72dp"
-        app:srcCompat="@android:drawable/ic_dialog_email" />
+
+        app:layout_anchor="@id/bottom_nav"
+        app:layout_anchorGravity="top|end"
+
+        android:layout_margin="16dp"
+
+        app:srcCompat="@android:drawable/ic_input_add" />
 
     <!-- Bottom nav -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
