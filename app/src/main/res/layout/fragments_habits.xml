@@ -5,7 +5,7 @@
     android:gravity="center">
 
     <TextView
-        android:text="HABITS SCREEN"
+        android:text="@string/habits_screen"
         android:textSize="24sp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"/>
