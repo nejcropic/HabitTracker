@@ -1,4 +1,5 @@
 package si.uni_lj.fe.tnuv.habittracker;
+import si.uni_lj.fe.tnuv.habittracker.ui.habits.HabitWithEntry;
 
 import android.os.Bundle;
 import android.util.Log;
@@ -13,13 +14,16 @@ import android.widget.CheckBox;
 
 import androidx.fragment.app.Fragment;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import si.uni_lj.fe.tnuv.habittracker.data.local.dao.HabitDao;
 import si.uni_lj.fe.tnuv.habittracker.data.local.dao.HabitEntryDao;
 import si.uni_lj.fe.tnuv.habittracker.data.local.db.DatabaseClient;
 import si.uni_lj.fe.tnuv.habittracker.data.local.entity.Habit;
+import si.uni_lj.fe.tnuv.habittracker.data.local.entity.HabitEntry;
 import si.uni_lj.fe.tnuv.habittracker.ui.habits.HabitAdapter;
+import si.uni_lj.fe.tnuv.habittracker.ui.habits.HabitWithEntry;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -54,7 +58,21 @@ public class HabitsFragment extends Fragment {
             habits = habitDao.getAllHabits();
         }
 
-        HabitAdapter adapter = new HabitAdapter(habits, entryDao);
+        List<HabitWithEntry> list = new ArrayList<>();
+
+        String today = getTodayDate();
+
+        for (Habit h : habits) {
+            HabitEntry entry = entryDao.getEntryForDate(h.id, today);
+
+            HabitWithEntry item = new HabitWithEntry();
+            item.habit = h;
+            item.entry = entry;
+
+            list.add(item);
+        }
+
+        HabitAdapter adapter = new HabitAdapter(list, entryDao);
 
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         recyclerView.setAdapter(adapter);
@@ -115,7 +133,21 @@ public class HabitsFragment extends Fragment {
 
         List<Habit> habits = habitDao.getAllHabits();
 
-        HabitAdapter adapter = new HabitAdapter(habits, entryDao);
+        List<HabitWithEntry> list = new ArrayList<>();
+
+        String today = getTodayDate();
+
+        for (Habit h : habits) {
+            HabitEntry entry = entryDao.getEntryForDate(h.id, today);
+
+            HabitWithEntry item = new HabitWithEntry();
+            item.habit = h;
+            item.entry = entry;
+
+            list.add(item);
+        }
+
+        HabitAdapter adapter = new HabitAdapter(list, entryDao);
 
         RecyclerView recyclerView = requireView().findViewById(R.id.recycler_habits);
         recyclerView.setAdapter(adapter);
@@ -130,5 +162,11 @@ public class HabitsFragment extends Fragment {
 
         fab.setOnClickListener(v -> showAddHabitDialog());
         fab.setVisibility(View.VISIBLE);
+    }
+
+    private String getTodayDate() {
+        java.text.SimpleDateFormat sdf =
+                new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault());
+        return sdf.format(new java.util.Date());
     }
 }

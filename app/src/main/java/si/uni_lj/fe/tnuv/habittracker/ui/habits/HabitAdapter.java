@@ -1,4 +1,5 @@
 package si.uni_lj.fe.tnuv.habittracker.ui.habits;
+import si.uni_lj.fe.tnuv.habittracker.ui.habits.HabitWithEntry;
 
 import android.view.LayoutInflater;
 import android.view.View;
@@ -21,12 +22,11 @@ import si.uni_lj.fe.tnuv.habittracker.data.local.entity.Habit;
 import si.uni_lj.fe.tnuv.habittracker.data.local.entity.HabitEntry;
 
 public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> {
-
-    private List<Habit> habits;
+    private List<HabitWithEntry> items;
     private HabitEntryDao entryDao;
 
-    public HabitAdapter(List<Habit> habits, HabitEntryDao entryDao) {
-        this.habits = habits;
+    public HabitAdapter(List<HabitWithEntry> items, HabitEntryDao entryDao) {
+        this.items = items;
         this.entryDao = entryDao;
     }
 
@@ -40,39 +40,47 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        Habit habit = habits.get(position);
+
+        HabitWithEntry item = items.get(position);
+        Habit habit = item.habit;
+        HabitEntry entry = item.entry;
+
         holder.name.setText(habit.name);
 
         String today = getTodayDate();
-        HabitEntry entry = entryDao.getEntryForDate(habit.id, today);
 
-        // BOOLEAN habit
         if (!habit.isMeasurable) {
 
             holder.checkbox.setVisibility(View.VISIBLE);
             holder.editText.setVisibility(View.GONE);
 
             boolean isDone = entry != null && entry.value == 1;
+
+            holder.checkbox.setOnCheckedChangeListener(null);
             holder.checkbox.setChecked(isDone);
 
             holder.checkbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                if (entry == null) {
-                    HabitEntry newEntry = new HabitEntry();
-                    newEntry.habitId = habit.id;
-                    newEntry.date = today;
-                    newEntry.value = isChecked ? 1 : 0;
-                    entryDao.insert(newEntry);
+
+                HabitEntry currentEntry = entryDao.getEntryForDate(habit.id, today);
+
+                if (currentEntry == null) {
+                    currentEntry = new HabitEntry();
+                    currentEntry.habitId = habit.id;
+                    currentEntry.date = today;
+                    currentEntry.value = isChecked ? 1 : 0;
+                    entryDao.insert(currentEntry);
                 } else {
-                    entry.value = isChecked ? 1 : 0;
-                    entryDao.update(entry);
+                    currentEntry.value = isChecked ? 1 : 0;
+                    entryDao.update(currentEntry);
                 }
             });
-        }
 
-        // MEASURABLE habit
-        else {
+        } else {
+
             holder.checkbox.setVisibility(View.GONE);
             holder.editText.setVisibility(View.VISIBLE);
+
+            holder.editText.setOnFocusChangeListener(null);
 
             if (entry != null) {
                 holder.editText.setText(String.valueOf(entry.value));
@@ -83,28 +91,30 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
             holder.editText.setOnFocusChangeListener((v, hasFocus) -> {
                 if (!hasFocus) {
                     String text = holder.editText.getText().toString();
+
                     if (!text.isEmpty()) {
                         int value = Integer.parseInt(text);
 
-                        if (entry == null) {
-                            HabitEntry newEntry = new HabitEntry();
-                            newEntry.habitId = habit.id;
-                            newEntry.date = today;
-                            newEntry.value = value;
-                            entryDao.insert(newEntry);
+                        HabitEntry currentEntry = entryDao.getEntryForDate(habit.id, today);
+
+                        if (currentEntry == null) {
+                            currentEntry = new HabitEntry();
+                            currentEntry.habitId = habit.id;
+                            currentEntry.date = today;
+                            currentEntry.value = value;
+                            entryDao.insert(currentEntry);
                         } else {
-                            entry.value = value;
-                            entryDao.update(entry);
+                            currentEntry.value = value;
+                            entryDao.update(currentEntry);
                         }
                     }
                 }
             });
         }
     }
-
     @Override
     public int getItemCount() {
-        return habits.size();
+        return items.size();
     }
 
     // 🔹 ViewHolder HERE (this is what you were missing)
