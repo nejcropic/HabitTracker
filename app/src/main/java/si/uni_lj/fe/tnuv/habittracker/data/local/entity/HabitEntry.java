@@ -11,7 +11,7 @@ public class HabitEntry {
 
     public int habitId;
 
-    public String date; // "2026-04-28"
+    public String date = "yyyy-MM-dd"; // "2026-04-28"
 
     public int value; // 0/1 or numeric
 }

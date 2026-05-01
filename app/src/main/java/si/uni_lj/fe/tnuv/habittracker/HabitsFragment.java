@@ -1,11 +1,8 @@
 package si.uni_lj.fe.tnuv.habittracker;
-import si.uni_lj.fe.tnuv.habittracker.ui.habits.HabitDetailActivity;
 import si.uni_lj.fe.tnuv.habittracker.ui.habits.HabitWithEntry;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.util.Log;
-import android.widget.Button;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -151,9 +148,7 @@ public class HabitsFragment extends Fragment {
         }
 
         HabitAdapter adapter = new HabitAdapter(list, entryDao, habit -> {
-            Intent intent = new Intent(getContext(), HabitDetailActivity.class);
-            intent.putExtra("habit_id", habit.habit.id);
-            startActivity(intent);
+            ((MainActivity) requireActivity()).openStatsFragment(habit.habit.id);
         });
 
         RecyclerView recyclerView = requireView().findViewById(R.id.recycler_habits);

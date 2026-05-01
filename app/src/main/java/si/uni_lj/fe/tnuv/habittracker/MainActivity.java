@@ -1,5 +1,6 @@
 package si.uni_lj.fe.tnuv.habittracker;
 
+
 import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -8,18 +9,31 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
+import si.uni_lj.fe.tnuv.habittracker.data.local.dao.HabitDao;
+import si.uni_lj.fe.tnuv.habittracker.data.local.dao.HabitEntryDao;
+import si.uni_lj.fe.tnuv.habittracker.data.local.db.AppDatabase;
+import si.uni_lj.fe.tnuv.habittracker.data.local.db.DatabaseClient;
+import si.uni_lj.fe.tnuv.habittracker.data.local.entity.Habit;
+import si.uni_lj.fe.tnuv.habittracker.data.local.entity.HabitEntry;
 import si.uni_lj.fe.tnuv.habittracker.databinding.ActivityMainBinding;
 
 public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding binding;
     private BottomNavigationView bottomNav;
-
+    private long currentHabitId = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        AppDatabase db = DatabaseClient.getInstance(this);
+        db.clearAllTables();
 
+        HabitDao habitDao = db.habitDao();
+        Habit h = new Habit("Testing Habit", true, false, 0, 1, 0x00FF00);
+        long habitId = habitDao.insert(h);
+
+        seedTestData((int) habitId);
         // ViewBinding setup
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
@@ -38,7 +52,12 @@ public class MainActivity extends AppCompatActivity {
             if (id == R.id.nav_home) {
                 selectedFragment = new HabitsFragment();
             } else if (id == R.id.nav_stats) {
-                selectedFragment = new StatsFragment();
+                if (currentHabitId != -1) {
+                    selectedFragment = StatsFragment.newInstance(currentHabitId);
+                } else {
+                    // fallback (no habit selected yet)
+                    selectedFragment = new StatsFragment();
+                }
             } else if (id == R.id.nav_settings) {
                 selectedFragment = new SettingsFragment();
             } else if (id == R.id.nav_pomodoro) {
@@ -69,6 +88,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void openStatsFragment(long habitId) {
+        currentHabitId = habitId;
+
         StatsFragment fragment = StatsFragment.newInstance(habitId);
 
         getSupportFragmentManager()
@@ -77,6 +98,40 @@ public class MainActivity extends AppCompatActivity {
                 .addToBackStack(null)
                 .commit();
 
-        bottomNav.setSelectedItemId(R.id.nav_stats); // ✅ FIXED
+        bottomNav.setSelectedItemId(R.id.nav_stats);
+    }
+
+    private void seedTestData(int habitId) {
+        HabitEntryDao dao = DatabaseClient.getInstance(this).habitEntryDao();
+
+        HabitEntry e1 = new HabitEntry();
+        e1.habitId = habitId;
+        e1.date = "2026-04-20";
+        e1.value = 1;
+        dao.insert(e1);
+
+        HabitEntry e2 = new HabitEntry();
+        e2.habitId = habitId;
+        e2.date = "2026-04-21";
+        e2.value = 1;
+        dao.insert(e2);
+
+        HabitEntry e3 = new HabitEntry();
+        e3.habitId = habitId;
+        e3.date = "2026-04-22";
+        e3.value = 0;
+        dao.insert(e3);
+
+        HabitEntry e4 = new HabitEntry();
+        e4.habitId = habitId;
+        e4.date = "2026-04-23";
+        e4.value = 1;
+        dao.insert(e4);
+
+        HabitEntry e5 = new HabitEntry();
+        e5.habitId = habitId;
+        e5.date = "2026-04-24";
+        e5.value = 1;
+        dao.insert(e5);
     }
 }

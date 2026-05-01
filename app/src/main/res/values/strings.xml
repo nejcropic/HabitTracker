@@ -9,10 +9,15 @@
     <string name="pomodoro_start">Start</string>
     <string name="pomodoro_pause">Pause</string>
     <string name="pomodoro_reset">Reset</string>
-    <!-- TODO: Remove or change this placeholder text -->
+    <string name="habits_main">ALL HABITS</string>
     <string name="stats_fragment">STATS FRAGMENT</string>
     <string name="settings_fragment">SETTINGS FRAGMENT</string>
 
 
     <string name="habits_screen">HABITS SCREEN</string>
+    <string name="best_streak">Best Streak</string>
+    <string name="completion_rate">Completion rate</string>
+    <string name="current_streak">Current Streak</string>
+    <string name="habit_name">Habit name</string>
+    <string name="measurable_habit">Measurable habit</string>
 </resources>
