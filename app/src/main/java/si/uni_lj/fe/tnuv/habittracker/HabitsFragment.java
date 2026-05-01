@@ -1,6 +1,8 @@
 package si.uni_lj.fe.tnuv.habittracker;
+import si.uni_lj.fe.tnuv.habittracker.ui.habits.HabitDetailActivity;
 import si.uni_lj.fe.tnuv.habittracker.ui.habits.HabitWithEntry;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.widget.Button;
@@ -8,7 +10,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.app.AlertDialog;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.CheckBox;
 
@@ -23,7 +24,6 @@ import si.uni_lj.fe.tnuv.habittracker.data.local.db.DatabaseClient;
 import si.uni_lj.fe.tnuv.habittracker.data.local.entity.Habit;
 import si.uni_lj.fe.tnuv.habittracker.data.local.entity.HabitEntry;
 import si.uni_lj.fe.tnuv.habittracker.ui.habits.HabitAdapter;
-import si.uni_lj.fe.tnuv.habittracker.ui.habits.HabitWithEntry;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -33,6 +33,7 @@ import androidx.recyclerview.widget.RecyclerView;
 public class HabitsFragment extends Fragment {
 
     private static final String TAG = "HabitsFragment";
+
 
     public HabitsFragment() {}
     @Override
@@ -72,7 +73,9 @@ public class HabitsFragment extends Fragment {
             list.add(item);
         }
 
-        HabitAdapter adapter = new HabitAdapter(list, entryDao);
+        HabitAdapter adapter = new HabitAdapter(list, entryDao, habit -> {
+            ((MainActivity) requireActivity()).openStatsFragment(habit.habit.id);
+        });
 
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         recyclerView.setAdapter(adapter);
@@ -147,7 +150,11 @@ public class HabitsFragment extends Fragment {
             list.add(item);
         }
 
-        HabitAdapter adapter = new HabitAdapter(list, entryDao);
+        HabitAdapter adapter = new HabitAdapter(list, entryDao, habit -> {
+            Intent intent = new Intent(getContext(), HabitDetailActivity.class);
+            intent.putExtra("habit_id", habit.habit.id);
+            startActivity(intent);
+        });
 
         RecyclerView recyclerView = requireView().findViewById(R.id.recycler_habits);
         recyclerView.setAdapter(adapter);

@@ -13,6 +13,8 @@ import si.uni_lj.fe.tnuv.habittracker.databinding.ActivityMainBinding;
 public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding binding;
+    private BottomNavigationView bottomNav;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -23,7 +25,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
 
-        BottomNavigationView bottomNav = findViewById(R.id.bottom_nav);
+        bottomNav = findViewById(R.id.bottom_nav);
 
         // Default screen
         loadFragment(new HabitsFragment());
@@ -66,4 +68,15 @@ public class MainActivity extends AppCompatActivity {
         return false;
     }
 
+    public void openStatsFragment(long habitId) {
+        StatsFragment fragment = StatsFragment.newInstance(habitId);
+
+        getSupportFragmentManager()
+                .beginTransaction()
+                .replace(R.id.container, fragment)
+                .addToBackStack(null)
+                .commit();
+
+        bottomNav.setSelectedItemId(R.id.nav_stats); // ✅ FIXED
+    }
 }
