@@ -4,6 +4,7 @@ import androidx.room.Dao;
 import androidx.room.Insert;
 import androidx.room.Query;
 import androidx.room.Delete;
+import androidx.room.Update;
 
 import java.util.List;
 
@@ -15,9 +16,18 @@ public interface HabitDao {
     @Insert
     long insert(Habit habit);
 
+    @Update
+    void update(Habit habit);
+
     @Delete
     void delete(Habit habit);
 
-    @Query("SELECT * FROM habits ORDER BY id DESC")
+    @Query("SELECT * FROM habits ORDER BY sequence ASC")
     List<Habit> getAllHabits();
+
+    @Query("SELECT MAX(sequence) FROM habits")
+    Integer getMaxSequence();
+
+    @Query("SELECT MIN(sequence) FROM habits")
+    Integer getMinSequence();
 }

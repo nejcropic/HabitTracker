@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 
 import si.uni_lj.fe.tnuv.habittracker.R;
+import si.uni_lj.fe.tnuv.habittracker.data.local.dao.HabitDao;
 import si.uni_lj.fe.tnuv.habittracker.data.local.dao.HabitEntryDao;
 import si.uni_lj.fe.tnuv.habittracker.data.local.entity.Habit;
 import si.uni_lj.fe.tnuv.habittracker.data.local.entity.HabitEntry;
@@ -24,6 +26,7 @@ import si.uni_lj.fe.tnuv.habittracker.data.local.entity.HabitEntry;
 public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> {
     private List<HabitWithEntry> items;
     private HabitEntryDao entryDao;
+    private HabitDao habitDao;
 
     public interface OnHabitClickListener {
         void onHabitClick(HabitWithEntry habit);
@@ -31,9 +34,10 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
 
     private OnHabitClickListener listener;
 
-    public HabitAdapter(List<HabitWithEntry> items, HabitEntryDao entryDao, OnHabitClickListener listener) {
+    public HabitAdapter(List<HabitWithEntry> items, HabitEntryDao entryDao, HabitDao habitDao, OnHabitClickListener listener) {
         this.items = items;
         this.entryDao = entryDao;
+        this.habitDao = habitDao;
         this.listener = listener;
     }
 
@@ -125,12 +129,31 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
         return items.size();
     }
 
-    // 🔹 ViewHolder HERE (this is what you were missing)
+    public void updateItems(List<HabitWithEntry> newItems) {
+        this.items = newItems;
+        notifyDataSetChanged();
+    }
+
+    public void moveItem(int from, int to) {
+        HabitWithEntry item = items.remove(from);
+        items.add(to, item);
+        notifyItemMoved(from, to);
+    }
+
+    public void persistOrder() {
+        for (int i = 0; i < items.size(); i++) {
+            Habit habit = items.get(i).habit;
+            habit.sequence = i;
+            habitDao.update(habit);
+        }
+    }
+
     class ViewHolder extends RecyclerView.ViewHolder {
 
         TextView name;
         CheckBox checkbox;
         EditText editText;
+        ImageView dragHandle;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -138,6 +161,7 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
             name = itemView.findViewById(R.id.text_habit_name);
             checkbox = itemView.findViewById(R.id.checkbox_done);
             editText = itemView.findViewById(R.id.edit_value);
+            dragHandle = itemView.findViewById(R.id.drag_handle);
 
             itemView.setOnClickListener(v -> {
                 int position = getAdapterPosition();

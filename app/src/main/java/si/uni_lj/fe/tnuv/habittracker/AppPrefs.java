@@ -1,0 +1,12 @@
+package si.uni_lj.fe.tnuv.habittracker;
+
+public class AppPrefs {
+    public static final String FILE = "app_prefs";
+
+    public static final String DARK_MODE = "dark_mode";
+    public static final String MODE_SYSTEM = "system";
+    public static final String MODE_LIGHT = "light";
+    public static final String MODE_DARK = "dark";
+
+    public static final String ADD_TO_TOP = "add_to_top";
+}

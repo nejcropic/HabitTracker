@@ -8,7 +8,7 @@ import si.uni_lj.fe.tnuv.habittracker.data.local.dao.HabitEntryDao;
 import si.uni_lj.fe.tnuv.habittracker.data.local.entity.Habit;
 import si.uni_lj.fe.tnuv.habittracker.data.local.entity.HabitEntry;
 
-@Database(entities = {Habit.class, HabitEntry.class}, version = 2)
+@Database(entities = {Habit.class, HabitEntry.class}, version = 3)
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract HabitDao habitDao();

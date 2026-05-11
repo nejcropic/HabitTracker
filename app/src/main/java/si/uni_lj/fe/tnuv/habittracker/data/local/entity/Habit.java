@@ -19,6 +19,8 @@ public class Habit {
 
     public int color;             // store as int (Color)
 
+    public int sequence;          // display order
+
     public Habit(String name, boolean isGoodHabit, boolean isMeasurable,
                  int targetValue, int frequency, int color) {
         this.name = name;
@@ -27,6 +29,7 @@ public class Habit {
         this.targetValue = targetValue;
         this.frequency = frequency;
         this.color = color;
+        this.sequence = 0;
     }
 }
 

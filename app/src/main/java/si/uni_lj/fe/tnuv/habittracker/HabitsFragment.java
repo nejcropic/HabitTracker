@@ -1,7 +1,7 @@
 package si.uni_lj.fe.tnuv.habittracker;
 import si.uni_lj.fe.tnuv.habittracker.ui.habits.HabitWithEntry;
 
-import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -10,7 +10,10 @@ import android.app.AlertDialog;
 import android.widget.EditText;
 import android.widget.CheckBox;
 
+import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,62 +27,75 @@ import si.uni_lj.fe.tnuv.habittracker.ui.habits.HabitAdapter;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
 
 public class HabitsFragment extends Fragment {
 
     private static final String TAG = "HabitsFragment";
-
+    private HabitAdapter adapter;
+    private HabitDao habitDao;
+    private HabitEntryDao entryDao;
+    private RecyclerView recyclerView;
 
     public HabitsFragment() {}
+
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
 
         View view = inflater.inflate(R.layout.fragment_habits, container, false);
 
-        RecyclerView recyclerView = view.findViewById(R.id.recycler_habits);
+        recyclerView = view.findViewById(R.id.recycler_habits);
 
-        HabitDao habitDao = DatabaseClient
-                .getInstance(requireContext())
-                .habitDao();
-
-        HabitEntryDao entryDao = DatabaseClient
-                .getInstance(requireContext())
-                .habitEntryDao();
+        habitDao = DatabaseClient.getInstance(requireContext()).habitDao();
+        entryDao = DatabaseClient.getInstance(requireContext()).habitEntryDao();
 
         List<Habit> habits = habitDao.getAllHabits();
 
         if (habits.isEmpty()) {
-            habitDao.insert(new Habit("Test Habit", true, false, 0, 1, 0x00FF00));
+            Habit defaultHabit = new Habit("Test Habit", true, false, 0, 1, 0x00FF00);
+            defaultHabit.sequence = 0;
+            habitDao.insert(defaultHabit);
             habits = habitDao.getAllHabits();
         }
 
-        List<HabitWithEntry> list = new ArrayList<>();
+        List<HabitWithEntry> list = buildList(habits);
 
-        String today = getTodayDate();
-
-        for (Habit h : habits) {
-            HabitEntry entry = entryDao.getEntryForDate(h.id, today);
-
-            HabitWithEntry item = new HabitWithEntry();
-            item.habit = h;
-            item.entry = entry;
-
-            list.add(item);
-        }
-
-        HabitAdapter adapter = new HabitAdapter(list, entryDao, habit -> {
-            ((MainActivity) requireActivity()).openStatsFragment(habit.habit.id);
-        });
+        adapter = new HabitAdapter(list, entryDao, habitDao, habit ->
+                ((MainActivity) requireActivity()).openStatsFragment(habit.habit.id));
 
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         recyclerView.setAdapter(adapter);
 
+        attachDragHelper();
+
         return view;
     }
 
+    private void attachDragHelper() {
+        ItemTouchHelper.Callback callback = new ItemTouchHelper.SimpleCallback(
+                ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0) {
+
+            @Override
+            public boolean onMove(@NonNull RecyclerView rv,
+                                  @NonNull RecyclerView.ViewHolder from,
+                                  @NonNull RecyclerView.ViewHolder to) {
+                adapter.moveItem(from.getAdapterPosition(), to.getAdapterPosition());
+                return true;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {}
+
+            @Override
+            public void clearView(@NonNull RecyclerView rv,
+                                  @NonNull RecyclerView.ViewHolder viewHolder) {
+                super.clearView(rv, viewHolder);
+                adapter.persistOrder();
+            }
+        };
+        new ItemTouchHelper(callback).attachToRecyclerView(recyclerView);
+    }
 
     private void showAddHabitDialog() {
 
@@ -98,23 +114,22 @@ public class HabitsFragment extends Fragment {
                     boolean isMeasurable = checkboxMeasurable.isChecked();
 
                     if (!name.isEmpty()) {
+                        SharedPreferences prefs = requireContext()
+                                .getSharedPreferences(AppPrefs.FILE, 0);
+                        boolean addToTop = prefs.getBoolean(AppPrefs.ADD_TO_TOP, false);
 
-                        HabitDao habitDao = DatabaseClient
-                                .getInstance(requireContext())
-                                .habitDao();
+                        Habit habit = new Habit(name, true, isMeasurable, 0, 1, 0x00FF00);
 
-                        Habit habit = new Habit(
-                                name,
-                                true,              // default good habit
-                                isMeasurable,
-                                0,
-                                1,
-                                0x00FF00
-                        );
+                        if (addToTop) {
+                            Integer min = habitDao.getMinSequence();
+                            habit.sequence = (min != null) ? min - 1 : 0;
+                        } else {
+                            Integer max = habitDao.getMaxSequence();
+                            habit.sequence = (max != null) ? max + 1 : 0;
+                        }
 
                         habitDao.insert(habit);
-
-                        refreshHabits(); // 👈 update UI
+                        refreshHabits();
                     }
                 })
                 .setNegativeButton("Cancel", null)
@@ -122,46 +137,29 @@ public class HabitsFragment extends Fragment {
     }
 
     private void refreshHabits() {
-
-        HabitDao habitDao = DatabaseClient
-                .getInstance(requireContext())
-                .habitDao();
-
-        HabitEntryDao entryDao = DatabaseClient
-                .getInstance(requireContext())
-                .habitEntryDao();
-
         List<Habit> habits = habitDao.getAllHabits();
+        List<HabitWithEntry> list = buildList(habits);
+        adapter.updateItems(list);
+    }
 
+    private List<HabitWithEntry> buildList(List<Habit> habits) {
         List<HabitWithEntry> list = new ArrayList<>();
-
         String today = getTodayDate();
-
         for (Habit h : habits) {
             HabitEntry entry = entryDao.getEntryForDate(h.id, today);
-
             HabitWithEntry item = new HabitWithEntry();
             item.habit = h;
             item.entry = entry;
-
             list.add(item);
         }
-
-        HabitAdapter adapter = new HabitAdapter(list, entryDao, habit -> {
-            ((MainActivity) requireActivity()).openStatsFragment(habit.habit.id);
-        });
-
-        RecyclerView recyclerView = requireView().findViewById(R.id.recycler_habits);
-        recyclerView.setAdapter(adapter);
+        return list;
     }
-
 
     @Override
     public void onResume() {
         super.onResume();
 
         FloatingActionButton fab = requireActivity().findViewById(R.id.fab);
-
         fab.setOnClickListener(v -> showAddHabitDialog());
         fab.setVisibility(View.VISIBLE);
     }

@@ -1,9 +1,11 @@
 package si.uni_lj.fe.tnuv.habittracker;
 
 
+import android.content.SharedPreferences;
 import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -26,14 +28,30 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        AppDatabase db = DatabaseClient.getInstance(this);
-        db.clearAllTables();
 
-        HabitDao habitDao = db.habitDao();
-        Habit h = new Habit("Testing Habit", true, false, 0, 1, 0x00FF00);
-        long habitId = habitDao.insert(h);
+        // Apply saved dark mode preference before inflating layout
+        SharedPreferences prefs = getSharedPreferences(AppPrefs.FILE, 0);
+        String mode = prefs.getString(AppPrefs.DARK_MODE, AppPrefs.MODE_SYSTEM);
+        if (AppPrefs.MODE_LIGHT.equals(mode)) {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+        } else if (AppPrefs.MODE_DARK.equals(mode)) {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+        } else {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+        }
 
-        seedTestData((int) habitId);
+        // Only seed test data on first launch, not on config-change recreation
+        if (savedInstanceState == null) {
+            AppDatabase db = DatabaseClient.getInstance(this);
+            db.clearAllTables();
+
+            HabitDao habitDao = db.habitDao();
+            Habit h = new Habit("Testing Habit", true, false, 0, 1, 0x00FF00);
+            long habitId = habitDao.insert(h);
+
+            seedTestData((int) habitId);
+        }
+
         // ViewBinding setup
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
@@ -41,8 +59,10 @@ public class MainActivity extends AppCompatActivity {
 
         bottomNav = findViewById(R.id.bottom_nav);
 
-        // Default screen
-        loadFragment(new HabitsFragment());
+        // Default screen — only on first create; recreation restores the previous fragment
+        if (savedInstanceState == null) {
+            loadFragment(new HabitsFragment());
+        }
 
         bottomNav.setOnItemSelectedListener(item -> {
             Fragment selectedFragment;

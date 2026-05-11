@@ -13,7 +13,7 @@ android {
 
     defaultConfig {
         applicationId = "si.uni_lj.fe.tnuv.habittracker"
-        minSdk = 35
+        minSdk = 28
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
