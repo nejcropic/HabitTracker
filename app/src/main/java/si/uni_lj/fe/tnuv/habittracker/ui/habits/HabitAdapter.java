@@ -25,9 +25,16 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
     private List<HabitWithEntry> items;
     private HabitEntryDao entryDao;
 
-    public HabitAdapter(List<HabitWithEntry> items, HabitEntryDao entryDao) {
+    public interface OnHabitClickListener {
+        void onHabitClick(HabitWithEntry habit);
+    }
+
+    private OnHabitClickListener listener;
+
+    public HabitAdapter(List<HabitWithEntry> items, HabitEntryDao entryDao, OnHabitClickListener listener) {
         this.items = items;
         this.entryDao = entryDao;
+        this.listener = listener;
     }
 
     @NonNull
@@ -112,13 +119,14 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
             });
         }
     }
+
     @Override
     public int getItemCount() {
         return items.size();
     }
 
     // 🔹 ViewHolder HERE (this is what you were missing)
-    static class ViewHolder extends RecyclerView.ViewHolder {
+    class ViewHolder extends RecyclerView.ViewHolder {
 
         TextView name;
         CheckBox checkbox;
@@ -126,9 +134,17 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
+
             name = itemView.findViewById(R.id.text_habit_name);
             checkbox = itemView.findViewById(R.id.checkbox_done);
             editText = itemView.findViewById(R.id.edit_value);
+
+            itemView.setOnClickListener(v -> {
+                int position = getAdapterPosition();
+                if (listener != null && position != RecyclerView.NO_POSITION) {
+                    listener.onHabitClick(items.get(position));
+                }
+            });
         }
     }
 

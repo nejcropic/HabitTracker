@@ -1,64 +1,148 @@
 package si.uni_lj.fe.tnuv.habittracker;
 
 import android.os.Bundle;
-
-import androidx.fragment.app.Fragment;
-
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
-/**
- * A simple {@link Fragment} subclass.
- * Use the {@link StatsFragment#newInstance} factory method to
- * create an instance of this fragment.
- */
+import androidx.fragment.app.Fragment;
+
+import com.github.mikephil.charting.charts.LineChart;
+import com.github.mikephil.charting.data.LineData;
+import com.github.mikephil.charting.data.LineDataSet;
+
+import java.util.List;
+import com.github.mikephil.charting.data.Entry;
+import java.util.ArrayList;
+
+import si.uni_lj.fe.tnuv.habittracker.data.local.dao.HabitEntryDao;
+import si.uni_lj.fe.tnuv.habittracker.data.local.db.DatabaseClient;
+import si.uni_lj.fe.tnuv.habittracker.data.local.entity.HabitEntry;
+
 public class StatsFragment extends Fragment {
 
-    // TODO: Rename parameter arguments, choose names that match
-    // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
-    private static final String ARG_PARAM1 = "param1";
-    private static final String ARG_PARAM2 = "param2";
-
-    // TODO: Rename and change types of parameters
-    private String mParam1;
-    private String mParam2;
+    private static final String ARG_HABIT_ID = "habit_id";
+    private long habitId;
 
     public StatsFragment() {
-        // Required empty public constructor
+        // Required empty constructor
     }
 
-    /**
-     * Use this factory method to create a new instance of
-     * this fragment using the provided parameters.
-     *
-     * @param param1 Parameter 1.
-     * @param param2 Parameter 2.
-     * @return A new instance of fragment StatsFragment.
-     */
-    // TODO: Rename and change types and number of parameters
-    public static StatsFragment newInstance(String param1, String param2) {
+    public static StatsFragment newInstance(long habitId) {
         StatsFragment fragment = new StatsFragment();
+
         Bundle args = new Bundle();
-        args.putString(ARG_PARAM1, param1);
-        args.putString(ARG_PARAM2, param2);
+        args.putLong(ARG_HABIT_ID, habitId);
         fragment.setArguments(args);
+
         return fragment;
     }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
         if (getArguments() != null) {
-            mParam1 = getArguments().getString(ARG_PARAM1);
-            mParam2 = getArguments().getString(ARG_PARAM2);
+            habitId = getArguments().getLong(ARG_HABIT_ID);
         }
     }
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
-        return inflater.inflate(R.layout.fragment_stats, container, false);
+
+        View view = inflater.inflate(R.layout.fragment_stats, container, false);
+
+        TextView streakView = view.findViewById(R.id.streak);
+        TextView bestView = view.findViewById(R.id.best_streak);
+        TextView rateView = view.findViewById(R.id.completion_rate);
+        LineChart chart = view.findViewById(R.id.chart);
+
+        HabitEntryDao entryDao = DatabaseClient
+                .getInstance(requireContext())
+                .habitEntryDao();
+
+        List<HabitEntry> entries = entryDao.getEntriesForHabit((int) habitId);
+        entries.sort((a, b) -> a.date.compareTo(b.date));
+        if (entries.isEmpty()) {
+            streakView.setText("0");
+            bestView.setText("0");
+            rateView.setText("0%");
+
+            return view;
+        }
+
+        // TODO: compute stats here
+
+        int currentStreak = calculateCurrentStreak(entries);
+        int bestStreak = calculateBestStreak(entries);
+        float rate = calculateCompletionRate(entries);
+
+        rateView.setText(String.format("%.1f%%", rate));
+        streakView.setText(String.valueOf(currentStreak));
+        bestView.setText(String.valueOf(bestStreak));
+
+
+        List<Entry> chartEntries = new ArrayList<>();
+
+        for (int i = 0; i < entries.size(); i++) {
+            chartEntries.add(new Entry(i, entries.get(i).value));
+        }
+
+        LineDataSet dataSet = new LineDataSet(chartEntries, "Progress");
+        dataSet.setDrawCircles(true);
+        dataSet.setLineWidth(2f);
+
+        LineData lineData = new LineData(dataSet);
+        chart.setData(lineData);
+        chart.invalidate();
+
+        return view;
+    }
+    private boolean isDone(HabitEntry e) {
+        return e != null && e.value > 0;
+    }
+
+    private int calculateBestStreak(List<HabitEntry> entries) {
+        int best = 0;
+        int current = 0;
+
+        for (HabitEntry e : entries) {
+            if (isDone(e)) {
+                current++;
+                best = Math.max(best, current);
+            } else {
+                current = 0;
+            }
+        }
+
+        return best;
+    }
+
+    private int calculateCurrentStreak(List<HabitEntry> entries) {
+        int streak = 0;
+
+        for (int i = entries.size() - 1; i >= 0; i--) {
+            if (isDone(entries.get(i))) {
+                streak++;
+            } else {
+                break;
+            }
+        }
+
+        return streak;
+    }
+
+    private float calculateCompletionRate(List<HabitEntry> entries) {
+        if (entries.isEmpty()) return 0f;
+
+        int done = 0;
+
+        for (HabitEntry e : entries) {
+            if (isDone(e)) done++;
+        }
+
+        return (done * 100f) / entries.size();
     }
 }

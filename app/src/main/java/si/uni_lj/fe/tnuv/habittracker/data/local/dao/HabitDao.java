@@ -13,7 +13,7 @@ import si.uni_lj.fe.tnuv.habittracker.data.local.entity.Habit;
 public interface HabitDao {
 
     @Insert
-    void insert(Habit habit);
+    long insert(Habit habit);
 
     @Delete
     void delete(Habit habit);

@@ -6,13 +6,13 @@
 
     <EditText
         android:id="@+id/input_name"
-        android:hint="Habit name"
+        android:hint="@string/habit_name"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"/>
 
     <CheckBox
         android:id="@+id/checkbox_measurable"
-        android:text="Measurable habit"
+        android:text="@string/measurable_habit"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"/>
 
