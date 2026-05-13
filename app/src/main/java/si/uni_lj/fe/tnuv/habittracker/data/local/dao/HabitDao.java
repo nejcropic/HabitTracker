@@ -30,4 +30,7 @@ public interface HabitDao {
 
     @Query("SELECT MIN(sequence) FROM habits")
     Integer getMinSequence();
+
+    @Query("SELECT * FROM habits WHERE id = :id LIMIT 1")
+    Habit getHabitById(int id);
 }

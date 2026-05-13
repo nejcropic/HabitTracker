@@ -50,6 +50,13 @@ public class MainActivity extends AppCompatActivity {
             long habitId = habitDao.insert(h);
 
             seedTestData((int) habitId);
+
+            Habit measurableHabit =
+                    new Habit("Water Intake", true, true, 3000, 1, 0x0000FF);
+
+            long measurableHabitId = habitDao.insert(measurableHabit);
+
+            seedMeasurableTestData((int) measurableHabitId);
         }
 
         // ViewBinding setup
@@ -123,35 +130,77 @@ public class MainActivity extends AppCompatActivity {
 
     private void seedTestData(int habitId) {
         HabitEntryDao dao = DatabaseClient.getInstance(this).habitEntryDao();
+        int[] values = {
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                1,
+                1
+        };
+        String[] dates = {
+                "2026-05-01",
+                "2026-05-02",
+                "2026-05-03",
+                "2026-05-04",
+                "2026-05-05",
+                "2026-05-06",
+                "2026-05-07",
+                "2026-05-08"
+        };
 
-        HabitEntry e1 = new HabitEntry();
-        e1.habitId = habitId;
-        e1.date = "2026-04-20";
-        e1.value = 1;
-        dao.insert(e1);
+        for (int i = 0; i < values.length; i++) {
 
-        HabitEntry e2 = new HabitEntry();
-        e2.habitId = habitId;
-        e2.date = "2026-04-21";
-        e2.value = 1;
-        dao.insert(e2);
+            HabitEntry entry = new HabitEntry();
 
-        HabitEntry e3 = new HabitEntry();
-        e3.habitId = habitId;
-        e3.date = "2026-04-22";
-        e3.value = 0;
-        dao.insert(e3);
+            entry.habitId = habitId;
+            entry.date = dates[i];
+            entry.value = values[i];
 
-        HabitEntry e4 = new HabitEntry();
-        e4.habitId = habitId;
-        e4.date = "2026-04-23";
-        e4.value = 1;
-        dao.insert(e4);
+            dao.insert(entry);
+        }
 
-        HabitEntry e5 = new HabitEntry();
-        e5.habitId = habitId;
-        e5.date = "2026-04-24";
-        e5.value = 1;
-        dao.insert(e5);
+
+    }
+
+    private void seedMeasurableTestData(int habitId) {
+
+        HabitEntryDao dao =
+                DatabaseClient.getInstance(this).habitEntryDao();
+
+        int[] values = {
+                1200,
+                1800,
+                2500,
+                3000,
+                2200,
+                3500,
+                2800,
+                3200
+        };
+
+        String[] dates = {
+                "2026-05-01",
+                "2026-05-02",
+                "2026-05-03",
+                "2026-05-04",
+                "2026-05-05",
+                "2026-05-06",
+                "2026-05-07",
+                "2026-05-08"
+        };
+
+        for (int i = 0; i < values.length; i++) {
+
+            HabitEntry entry = new HabitEntry();
+
+            entry.habitId = habitId;
+            entry.date = dates[i];
+            entry.value = values[i];
+
+            dao.insert(entry);
+        }
     }
 }

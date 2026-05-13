@@ -21,6 +21,15 @@
             android:layout_height="wrap_content">
 
             <!-- Cards row -->
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/stats_title_default"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
             <LinearLayout
                 android:orientation="horizontal"
                 android:layout_width="match_parent"
@@ -112,7 +121,25 @@
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="12dp">
 
+                <Spinner
+                    android:id="@+id/spinner_range"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"/>
+
+                <Spinner
+                    android:id="@+id/spinner_period"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp"/>
+            </LinearLayout>
             <!-- Chart -->
             <com.github.mikephil.charting.charts.LineChart
                 android:id="@+id/chart"
