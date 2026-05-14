@@ -87,7 +87,7 @@ public class PomodoroFragment extends Fragment {
         isRunning = false;
         progressCircle.setProgressCompat((int) timeLeft, true);
         updateTimerText();
-        btnStart.setText(R.string.pomodoro_reset);
+        btnStart.setText(R.string.pomodoro_start);
     }
 
     private void updateTimerText() {
