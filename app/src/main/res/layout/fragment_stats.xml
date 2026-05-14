@@ -20,15 +20,32 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
-            <!-- Cards row -->
-            <TextView
-                android:id="@+id/title"
+            <!-- Title row with 3-dot menu -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/stats_title_default"
-                android:textSize="20sp"
-                android:textStyle="bold" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/title"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/stats_title_default"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <ImageButton
+                    android:id="@+id/btn_habit_options"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:src="@drawable/ic_more_vert"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Habit options" />
+
+            </LinearLayout>
 
             <LinearLayout
                 android:orientation="horizontal"

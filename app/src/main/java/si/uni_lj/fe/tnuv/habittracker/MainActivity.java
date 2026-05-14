@@ -46,13 +46,13 @@ public class MainActivity extends AppCompatActivity {
             db.clearAllTables();
 
             HabitDao habitDao = db.habitDao();
-            Habit h = new Habit("Testing Habit", true, false, 0, 1, 0x00FF00);
+            Habit h = new Habit("Testing Habit", true, false, 0, 7, 0xFF66BB6A);
             long habitId = habitDao.insert(h);
 
             seedTestData((int) habitId);
 
             Habit measurableHabit =
-                    new Habit("Water Intake", true, true, 3000, 1, 0x0000FF);
+                    new Habit("Water Intake", true, true, 3000, 7, 0xFF42A5F5);
 
             long measurableHabitId = habitDao.insert(measurableHabit);
 
@@ -78,13 +78,6 @@ public class MainActivity extends AppCompatActivity {
 
             if (id == R.id.nav_home) {
                 selectedFragment = new HabitsFragment();
-            } else if (id == R.id.nav_stats) {
-                if (currentHabitId != -1) {
-                    selectedFragment = StatsFragment.newInstance(currentHabitId);
-                } else {
-                    // fallback (no habit selected yet)
-                    selectedFragment = new StatsFragment();
-                }
             } else if (id == R.id.nav_settings) {
                 selectedFragment = new SettingsFragment();
             } else if (id == R.id.nav_pomodoro) {
@@ -109,9 +102,40 @@ public class MainActivity extends AppCompatActivity {
                     .beginTransaction()
                     .replace(R.id.container, fragment)
                     .commit();
+            // Only the habits list owns the FAB. HabitsFragment.onResume() turns it back on.
+            if (!(fragment instanceof HabitsFragment)) {
+                binding.fab.setVisibility(android.view.View.GONE);
+            }
             return true;
         }
         return false;
+    }
+
+    public void goToHabitsList() {
+        currentHabitId = -1;
+
+        // Pop everything off the back stack (e.g., StatsFragment) so Back won't
+        // return to a deleted habit's stats screen.
+        getSupportFragmentManager().popBackStack(
+                null,
+                androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
+        );
+
+        // Selecting Home triggers the bottom-nav listener which loads HabitsFragment.
+        bottomNav.setSelectedItemId(R.id.nav_home);
+    }
+
+    public void openHabitSettings(long habitId) {
+        HabitSettingsFragment fragment = HabitSettingsFragment.newInstance(habitId);
+
+        getSupportFragmentManager()
+                .beginTransaction()
+                .replace(R.id.container, fragment)
+                .addToBackStack(null)
+                .commit();
+
+        // Habit settings screen has no FAB
+        binding.fab.setVisibility(android.view.View.GONE);
     }
 
     public void openStatsFragment(long habitId) {
@@ -125,7 +149,8 @@ public class MainActivity extends AppCompatActivity {
                 .addToBackStack(null)
                 .commit();
 
-        bottomNav.setSelectedItemId(R.id.nav_stats);
+        // Stats screen has no FAB
+        binding.fab.setVisibility(android.view.View.GONE);
     }
 
     private void seedTestData(int habitId) {

@@ -15,7 +15,7 @@ public class Habit {
     public boolean isMeasurable;  // yes/no habit
 
     public int targetValue;       // e.g. 10 reps
-    public int frequency;         // e.g. per day
+    public int frequency;         // times per 7 days (1..7)
 
     public int color;             // store as int (Color)
 

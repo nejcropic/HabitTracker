@@ -30,4 +30,8 @@ public interface HabitEntryDao {
 
     @Query("SELECT * FROM habit_entries WHERE habitId = :habitId AND date >= :fromDate ORDER BY date ASC")
     List<HabitEntry> getEntriesSince(long habitId, long fromDate);
+
+    // Delete every entry that belongs to a habit (used when the habit is deleted)
+    @Query("DELETE FROM habit_entries WHERE habitId = :habitId")
+    void deleteForHabit(int habitId);
 }

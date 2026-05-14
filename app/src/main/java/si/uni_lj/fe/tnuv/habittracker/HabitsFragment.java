@@ -53,7 +53,7 @@ public class HabitsFragment extends Fragment {
         List<Habit> habits = habitDao.getAllHabits();
 
         if (habits.isEmpty()) {
-            Habit defaultHabit = new Habit("Test Habit", true, false, 0, 1, 0x00FF00);
+            Habit defaultHabit = new Habit("Test Habit", true, false, 0, 7, 0xFF66BB6A);
             defaultHabit.sequence = 0;
             habitDao.insert(defaultHabit);
             habits = habitDao.getAllHabits();
@@ -118,7 +118,8 @@ public class HabitsFragment extends Fragment {
                                 .getSharedPreferences(AppPrefs.FILE, 0);
                         boolean addToTop = prefs.getBoolean(AppPrefs.ADD_TO_TOP, false);
 
-                        Habit habit = new Habit(name, true, isMeasurable, 0, 1, 0x00FF00);
+                        // Default new habits to "7 times per 7 days" (every day)
+                        Habit habit = new Habit(name, true, isMeasurable, 0, 7, 0xFF66BB6A);
 
                         if (addToTop) {
                             Integer min = habitDao.getMinSequence();
@@ -162,6 +163,11 @@ public class HabitsFragment extends Fragment {
         FloatingActionButton fab = requireActivity().findViewById(R.id.fab);
         fab.setOnClickListener(v -> showAddHabitDialog());
         fab.setVisibility(View.VISIBLE);
+
+        // Refresh the list when coming back from settings/delete so name/color/deletion show up
+        if (adapter != null) {
+            refreshHabits();
+        }
     }
 
     private String getTodayDate() {

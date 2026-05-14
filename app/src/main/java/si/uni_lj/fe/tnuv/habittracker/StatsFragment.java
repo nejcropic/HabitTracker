@@ -1,11 +1,14 @@
 package si.uni_lj.fe.tnuv.habittracker;
 
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.ImageButton;
+import android.widget.PopupMenu;
 import android.widget.Spinner;
 import android.widget.TextView;
 
@@ -40,6 +43,8 @@ public class StatsFragment extends Fragment {
 
     private Spinner rangeSpinner;
     private Spinner periodSpinner;
+
+    private TextView titleView;
 
     public StatsFragment() {
         // Required empty constructor
@@ -84,8 +89,13 @@ public class StatsFragment extends Fragment {
 
         // ===== VIEWS =====
 
-        TextView titleView =
+        titleView =
                 view.findViewById(R.id.title);
+
+        ImageButton optionsBtn =
+                view.findViewById(R.id.btn_habit_options);
+
+        optionsBtn.setOnClickListener(v -> showOptionsMenu(v));
 
         TextView streakView =
                 view.findViewById(R.id.streak);
@@ -548,6 +558,63 @@ public class StatsFragment extends Fragment {
     }
 
 
+
+    @Override
+    public void onResume() {
+        super.onResume();
+
+        // Refresh the title in case the habit name was changed in settings
+        if (titleView != null && habitId != 0) {
+            HabitDao habitDao =
+                    DatabaseClient.getInstance(requireContext()).habitDao();
+            Habit habit = habitDao.getHabitById((int) habitId);
+            if (habit != null) {
+                titleView.setText(habit.name);
+            }
+        }
+    }
+
+    private void showOptionsMenu(View anchor) {
+        PopupMenu popup = new PopupMenu(requireContext(), anchor);
+        popup.getMenuInflater().inflate(R.menu.habit_options_menu, popup.getMenu());
+
+        popup.setOnMenuItemClickListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.action_edit) {
+                ((MainActivity) requireActivity()).openHabitSettings(habitId);
+                return true;
+            } else if (id == R.id.action_delete) {
+                confirmDelete();
+                return true;
+            }
+            return false;
+        });
+
+        popup.show();
+    }
+
+    private void confirmDelete() {
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Delete habit")
+                .setMessage("This will permanently delete the habit and all of its entries.")
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    HabitDao habitDao =
+                            DatabaseClient.getInstance(requireContext()).habitDao();
+                    HabitEntryDao entryDao =
+                            DatabaseClient.getInstance(requireContext()).habitEntryDao();
+
+                    Habit habit = habitDao.getHabitById((int) habitId);
+                    if (habit != null) {
+                        entryDao.deleteForHabit((int) habitId);
+                        habitDao.delete(habit);
+                    }
+
+                    // Clears the back stack and shows the habits list with Home highlighted
+                    ((MainActivity) requireActivity()).goToHabitsList();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
 
     private boolean isDone(HabitEntry e) {
 

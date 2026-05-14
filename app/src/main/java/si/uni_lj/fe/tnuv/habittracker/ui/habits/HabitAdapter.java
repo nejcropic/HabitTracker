@@ -57,6 +57,8 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
         HabitEntry entry = item.entry;
 
         holder.name.setText(habit.name);
+        // OR with 0xFF000000 forces opaque alpha so the bar is visible
+        holder.colorBar.setBackgroundColor(habit.color | 0xFF000000);
 
         String today = getTodayDate();
 
@@ -154,6 +156,7 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
         CheckBox checkbox;
         EditText editText;
         ImageView dragHandle;
+        View colorBar;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -162,6 +165,7 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
             checkbox = itemView.findViewById(R.id.checkbox_done);
             editText = itemView.findViewById(R.id.edit_value);
             dragHandle = itemView.findViewById(R.id.drag_handle);
+            colorBar = itemView.findViewById(R.id.color_bar);
 
             itemView.setOnClickListener(v -> {
                 int position = getAdapterPosition();
