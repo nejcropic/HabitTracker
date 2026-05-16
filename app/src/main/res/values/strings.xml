@@ -8,6 +8,7 @@
     <string name="previous">Previous</string>
     <string name="pomodoro_start">Start</string>
     <string name="pomodoro_pause">Pause</string>
+    <string name="pomodoro_resume">Resume</string>
     <string name="pomodoro_reset">Reset</string>
     <string name="habits_main">ALL HABITS</string>
     <string name="stats_fragment">STATS FRAGMENT</string>

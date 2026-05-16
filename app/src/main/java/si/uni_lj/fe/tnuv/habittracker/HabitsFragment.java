@@ -9,6 +9,8 @@ import android.view.ViewGroup;
 import android.app.AlertDialog;
 import android.widget.EditText;
 import android.widget.CheckBox;
+import android.widget.SeekBar;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
@@ -104,6 +106,19 @@ public class HabitsFragment extends Fragment {
 
         EditText inputName = dialogView.findViewById(R.id.input_name);
         CheckBox checkboxMeasurable = dialogView.findViewById(R.id.checkbox_measurable);
+        SeekBar seekFrequency = dialogView.findViewById(R.id.seekbar_frequency);
+        TextView labelFrequency = dialogView.findViewById(R.id.label_frequency);
+
+        // Live-update the label as the SeekBar moves (progress 0..6 => 1..7 times per 7 days)
+        seekFrequency.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                int times = progress + 1;
+                labelFrequency.setText("Frequency: " + times + " times per 7 days");
+            }
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
 
         new AlertDialog.Builder(requireContext())
                 .setTitle("Add Habit")
@@ -112,14 +127,14 @@ public class HabitsFragment extends Fragment {
 
                     String name = inputName.getText().toString().trim();
                     boolean isMeasurable = checkboxMeasurable.isChecked();
+                    int frequency = seekFrequency.getProgress() + 1;
 
                     if (!name.isEmpty()) {
                         SharedPreferences prefs = requireContext()
                                 .getSharedPreferences(AppPrefs.FILE, 0);
                         boolean addToTop = prefs.getBoolean(AppPrefs.ADD_TO_TOP, false);
 
-                        // Default new habits to "7 times per 7 days" (every day)
-                        Habit habit = new Habit(name, true, isMeasurable, 0, 7, 0xFF66BB6A);
+                        Habit habit = new Habit(name, true, isMeasurable, 0, frequency, 0xFF66BB6A);
 
                         if (addToTop) {
                             Integer min = habitDao.getMinSequence();
