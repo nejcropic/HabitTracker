@@ -138,31 +138,33 @@
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 
+            <!-- History header + granularity picker -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginTop="12dp">
+                android:gravity="center_vertical"
+                android:layout_marginTop="16dp">
 
-                <Spinner
-                    android:id="@+id/spinner_range"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"/>
-
-                <Spinner
-                    android:id="@+id/spinner_period"
+                <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:layout_marginStart="8dp"/>
+                    android:text="History"
+                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                <Spinner
+                    android:id="@+id/spinner_range"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
             </LinearLayout>
+
             <!-- Chart -->
-            <com.github.mikephil.charting.charts.LineChart
+            <com.github.mikephil.charting.charts.BarChart
                 android:id="@+id/chart"
                 android:layout_width="match_parent"
                 android:layout_height="300dp"
-                android:layout_marginTop="16dp"/>
+                android:layout_marginTop="8dp"/>
 
         </LinearLayout>
 

@@ -22,7 +22,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/habit_name"
-            android:inputType="text" />
+            android:inputType="textCapSentences"
+            android:maxLength="50" />
 
         <!-- Color -->
         <TextView
@@ -43,24 +44,17 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Frequency"
+            android:text="Weekly Goal (units or times per 7 days)"
             android:textAppearance="?attr/textAppearanceTitleMedium"
             android:layout_marginTop="24dp"
             android:paddingBottom="8dp" />
 
-        <TextView
-            android:id="@+id/frequency_label"
+        <EditText
+            android:id="@+id/input_frequency"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="7 times per 7 days" />
-
-        <SeekBar
-            android:id="@+id/frequency_seekbar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:min="1"
-            android:max="7"
-            android:progress="7" />
+            android:inputType="number"
+            android:text="7" />
 
         <!-- Save -->
         <Button

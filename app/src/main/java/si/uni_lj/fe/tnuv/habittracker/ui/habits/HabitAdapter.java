@@ -6,7 +6,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -106,7 +105,14 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
                     String text = holder.editText.getText().toString();
 
                     if (!text.isEmpty()) {
-                        int value = Integer.parseInt(text);
+                        // Pasting non-numeric text or numbers > Integer.MAX_VALUE both
+                        // throw NumberFormatException — guard so the app doesn't crash.
+                        int value;
+                        try {
+                            value = Integer.parseInt(text);
+                        } catch (NumberFormatException e) {
+                            return;
+                        }
 
                         HabitEntry currentEntry = entryDao.getEntryForDate(habit.id, today);
 
@@ -155,7 +161,6 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
         TextView name;
         CheckBox checkbox;
         EditText editText;
-        ImageView dragHandle;
         View colorBar;
 
         public ViewHolder(@NonNull View itemView) {
@@ -164,7 +169,6 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
             name = itemView.findViewById(R.id.text_habit_name);
             checkbox = itemView.findViewById(R.id.checkbox_done);
             editText = itemView.findViewById(R.id.edit_value);
-            dragHandle = itemView.findViewById(R.id.drag_handle);
             colorBar = itemView.findViewById(R.id.color_bar);
 
             itemView.setOnClickListener(v -> {

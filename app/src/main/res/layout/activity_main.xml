@@ -1,44 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Root vertical LinearLayout: the bottom nav sits at the bottom at its natural height, and
+     the content area takes whatever space remains. This avoids any hardcoded nav-height value
+     and prevents fragments being clipped behind the nav. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:orientation="vertical">
 
-    <com.google.android.material.appbar.AppBarLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-
-    </com.google.android.material.appbar.AppBarLayout>
-
-    <!-- Your fragment container -->
+    <!-- Content area. The inner FrameLayout overlays the FAB on top of the fragment container
+         so the FAB survives `replace(R.id.container, …)` calls (fragments only replace the
+         container's contents). -->
     <FrameLayout
-        android:id="@+id/container"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_marginTop="20dp"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
-    <!-- FAB -->
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fab"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        <!-- Fragments are loaded here -->
+        <FrameLayout
+            android:id="@+id/container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginTop="20dp" />
 
-        android:layout_marginEnd="16dp"
-        android:translationY="-50dp"
+        <!-- FAB floats just above the bottom-right of the content area (i.e., just above the
+             nav bar in the parent LinearLayout). -->
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="16dp"
+            app:srcCompat="@android:drawable/ic_input_add" />
 
-        app:layout_anchor="@id/bottom_nav"
+    </FrameLayout>
 
-        app:layout_anchorGravity="top|end"
-        app:srcCompat="@android:drawable/ic_input_add" />
-
-    <!-- Bottom nav -->
+    <!-- Bottom nav at its natural height -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_nav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        app:menu="@menu/nav_menu"/>
+        app:menu="@menu/nav_menu" />
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</LinearLayout>

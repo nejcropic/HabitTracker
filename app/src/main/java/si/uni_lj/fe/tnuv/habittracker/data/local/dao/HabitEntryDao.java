@@ -24,14 +24,14 @@ public interface HabitEntryDao {
     @Query("SELECT * FROM habit_entries WHERE habitId = :habitId")
     List<HabitEntry> getEntriesForHabit(int habitId);
 
-    // Get entry for specific day (IMPORTANT)
+    // Get entry for specific day
     @Query("SELECT * FROM habit_entries WHERE habitId = :habitId AND date = :date LIMIT 1")
     HabitEntry getEntryForDate(int habitId, String date);
 
     @Query("SELECT * FROM habit_entries WHERE habitId = :habitId AND date >= :fromDate ORDER BY date ASC")
-    List<HabitEntry> getEntriesSince(long habitId, long fromDate);
+    List<HabitEntry> getEntriesSince(int habitId, String fromDate);
 
-    // Delete every entry that belongs to a habit (used when the habit is deleted)
+    // Delete every entry that belongs to a habit
     @Query("DELETE FROM habit_entries WHERE habitId = :habitId")
     void deleteForHabit(int habitId);
 }

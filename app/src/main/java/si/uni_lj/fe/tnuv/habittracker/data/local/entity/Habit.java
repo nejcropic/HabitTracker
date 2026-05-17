@@ -3,6 +3,8 @@ package si.uni_lj.fe.tnuv.habittracker.data.local.entity;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
 
+import java.time.LocalDate;
+
 @Entity(tableName = "habits") // Table definition - SQL table
 public class Habit {
 
@@ -21,6 +23,8 @@ public class Habit {
 
     public int sequence;          // display order
 
+    public String createdAt;      // "yyyy-MM-dd"
+
     public Habit(String name, boolean isGoodHabit, boolean isMeasurable,
                  int targetValue, int frequency, int color) {
         this.name = name;
@@ -30,6 +34,6 @@ public class Habit {
         this.frequency = frequency;
         this.color = color;
         this.sequence = 0;
+        this.createdAt = LocalDate.now().toString();
     }
 }
-

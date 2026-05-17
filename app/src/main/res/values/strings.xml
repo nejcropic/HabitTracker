@@ -17,9 +17,18 @@
 
     <string name="habits_screen">HABITS SCREEN</string>
     <string name="best_streak">Best Streak</string>
-    <string name="completion_rate">Completion rate</string>
+    <string name="completion_rate">Habit Score</string>
     <string name="current_streak">Current Streak</string>
     <string name="habit_name">Habit name</string>
     <string name="measurable_habit">Measurable habit</string>
     <string name="stats_title_default">Stats name</string>
+
+    <!-- Dialog button + title strings shared across fragments -->
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="add_habit_title">Add Habit</string>
+    <string name="delete_habit_title">Delete habit</string>
+    <string name="delete_habit_message">This will permanently delete the habit and all of its entries.</string>
+    <string name="name_cannot_be_empty">Name cannot be empty</string>
 </resources>

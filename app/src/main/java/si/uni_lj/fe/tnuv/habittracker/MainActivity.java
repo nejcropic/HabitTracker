@@ -11,6 +11,9 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
+import java.time.LocalDate;
+import java.util.Random;
+
 import si.uni_lj.fe.tnuv.habittracker.data.local.dao.HabitDao;
 import si.uni_lj.fe.tnuv.habittracker.data.local.dao.HabitEntryDao;
 import si.uni_lj.fe.tnuv.habittracker.data.local.db.AppDatabase;
@@ -23,7 +26,6 @@ public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding binding;
     private BottomNavigationView bottomNav;
-    private long currentHabitId = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -112,8 +114,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void goToHabitsList() {
-        currentHabitId = -1;
-
         // Pop everything off the back stack (e.g., StatsFragment) so Back won't
         // return to a deleted habit's stats screen.
         getSupportFragmentManager().popBackStack(
@@ -139,8 +139,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void openStatsFragment(long habitId) {
-        currentHabitId = habitId;
-
         StatsFragment fragment = StatsFragment.newInstance(habitId);
 
         getSupportFragmentManager()
@@ -153,78 +151,33 @@ public class MainActivity extends AppCompatActivity {
         binding.fab.setVisibility(android.view.View.GONE);
     }
 
+    // Seeds ~90 days of "done / not done" entries ending today, biased toward done (~80%).
     private void seedTestData(int habitId) {
         HabitEntryDao dao = DatabaseClient.getInstance(this).habitEntryDao();
-        int[] values = {
-                1,
-                1,
-                1,
-                0,
-                1,
-                1,
-                1,
-                1
-        };
-        String[] dates = {
-                "2026-05-01",
-                "2026-05-02",
-                "2026-05-03",
-                "2026-05-04",
-                "2026-05-05",
-                "2026-05-06",
-                "2026-05-07",
-                "2026-05-08"
-        };
+        LocalDate today = LocalDate.now();
+        Random rng = new Random(habitId); // stable seed so the demo looks the same each launch
 
-        for (int i = 0; i < values.length; i++) {
-
+        for (int daysAgo = 89; daysAgo >= 0; daysAgo--) {
             HabitEntry entry = new HabitEntry();
-
             entry.habitId = habitId;
-            entry.date = dates[i];
-            entry.value = values[i];
-
+            entry.date = today.minusDays(daysAgo).toString();
+            entry.value = rng.nextFloat() < 0.8f ? 1 : 0;
             dao.insert(entry);
         }
-
-
     }
 
+    // Seeds ~90 days of numeric entries for a measurable habit (e.g. "Water Intake" ml).
     private void seedMeasurableTestData(int habitId) {
+        HabitEntryDao dao = DatabaseClient.getInstance(this).habitEntryDao();
+        LocalDate today = LocalDate.now();
+        Random rng = new Random(habitId + 1);
 
-        HabitEntryDao dao =
-                DatabaseClient.getInstance(this).habitEntryDao();
-
-        int[] values = {
-                1200,
-                1800,
-                2500,
-                3000,
-                2200,
-                3500,
-                2800,
-                3200
-        };
-
-        String[] dates = {
-                "2026-05-01",
-                "2026-05-02",
-                "2026-05-03",
-                "2026-05-04",
-                "2026-05-05",
-                "2026-05-06",
-                "2026-05-07",
-                "2026-05-08"
-        };
-
-        for (int i = 0; i < values.length; i++) {
-
+        for (int daysAgo = 89; daysAgo >= 0; daysAgo--) {
             HabitEntry entry = new HabitEntry();
-
             entry.habitId = habitId;
-            entry.date = dates[i];
-            entry.value = values[i];
-
+            entry.date = today.minusDays(daysAgo).toString();
+            // Random value in [1000, 3500] — realistic ml/day range
+            entry.value = 1000 + rng.nextInt(2501);
             dao.insert(entry);
         }
     }

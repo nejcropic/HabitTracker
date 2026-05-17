@@ -8,7 +8,9 @@
         android:id="@+id/input_name"
         android:hint="@string/habit_name"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"/>
+        android:layout_height="wrap_content"
+        android:inputType="textCapSentences"
+        android:maxLength="50" />
 
     <CheckBox
         android:id="@+id/checkbox_measurable"
@@ -18,16 +20,16 @@
 
     <TextView
         android:id="@+id/label_frequency"
-        android:text="Frequency: 7 times per 7 days"
+        android:text="Weekly Goal (times or total units):"
         android:paddingTop="16dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"/>
 
-    <SeekBar
-        android:id="@+id/seekbar_frequency"
-        android:max="6"
-        android:progress="6"
+    <EditText
+        android:id="@+id/input_frequency"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"/>
+        android:layout_height="wrap_content"
+        android:inputType="number"
+        android:text="7" />
 
 </LinearLayout>

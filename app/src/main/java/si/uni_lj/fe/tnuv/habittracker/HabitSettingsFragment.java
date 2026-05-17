@@ -9,7 +9,6 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.GridLayout;
-import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.fragment.app.Fragment;
@@ -68,15 +67,14 @@ public class HabitSettingsFragment extends Fragment {
 
         EditText inputName = view.findViewById(R.id.input_name);
         GridLayout colorGrid = view.findViewById(R.id.color_grid);
-        SeekBar seekBar = view.findViewById(R.id.frequency_seekbar);
-        TextView freqLabel = view.findViewById(R.id.frequency_label);
+        EditText inputFrequency = view.findViewById(R.id.input_frequency);
+        
         Button saveBtn = view.findViewById(R.id.btn_save);
 
         habitDao = DatabaseClient.getInstance(requireContext()).habitDao();
         Habit habit = habitDao.getHabitById((int) habitId);
 
         if (habit == null) {
-            // Habit was deleted underneath us — just bail out.
             getParentFragmentManager().popBackStack();
             return view;
         }
@@ -88,31 +86,28 @@ public class HabitSettingsFragment extends Fragment {
         selectedColor = habit.color | 0xFF000000;
         buildColorGrid(colorGrid);
 
-        // ===== Frequency =====
-        int freq = clampFrequency(habit.frequency);
-        seekBar.setProgress(freq);
-        freqLabel.setText(freq + " times per 7 days");
-
-        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
-                int value = Math.max(1, progress); // SeekBar min handled but be safe
-                freqLabel.setText(value + " times per 7 days");
-            }
-            @Override public void onStartTrackingTouch(SeekBar sb) {}
-            @Override public void onStopTrackingTouch(SeekBar sb) {}
-        });
+        // ===== Frequency (Goal per 7 days) =====
+        inputFrequency.setText(String.valueOf(habit.frequency));
 
         // ===== Save =====
         saveBtn.setOnClickListener(v -> {
             String newName = inputName.getText().toString().trim();
             if (newName.isEmpty()) {
-                inputName.setError("Name cannot be empty");
+                inputName.setError(getString(R.string.name_cannot_be_empty));
                 return;
             }
+
+            int newFrequency = 7;
+            try {
+                newFrequency = Integer.parseInt(inputFrequency.getText().toString());
+                if (newFrequency < 1) newFrequency = 1;
+            } catch (NumberFormatException e) {
+                // Keep default or show error
+            }
+
             habit.name = newName;
             habit.color = selectedColor;
-            habit.frequency = Math.max(1, seekBar.getProgress());
+            habit.frequency = newFrequency;
             habitDao.update(habit);
 
             getParentFragmentManager().popBackStack();
@@ -121,19 +116,15 @@ public class HabitSettingsFragment extends Fragment {
         return view;
     }
 
-    private int clampFrequency(int value) {
-        if (value < 1) return 1;
-        if (value > 7) return 7;
-        return value;
-    }
-
     private void buildColorGrid(GridLayout grid) {
-        // Wait for the grid to be measured so we know how wide it actually is,
-        // then size each swatch to fit. Without this, fixed 40dp swatches overflow narrow screens.
         grid.post(() -> populateColorGrid(grid));
     }
 
     private void populateColorGrid(GridLayout grid) {
+        // grid.post(...) schedules this on the main thread; the fragment might have
+        // been detached before it runs (e.g., user pressed back quickly).
+        if (!isAdded()) return;
+
         swatches.clear();
         grid.removeAllViews();
 
