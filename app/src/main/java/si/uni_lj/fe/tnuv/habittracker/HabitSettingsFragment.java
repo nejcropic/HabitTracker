@@ -1,20 +1,15 @@
 package si.uni_lj.fe.tnuv.habittracker;
 
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.GridLayout;
-import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.fragment.app.Fragment;
-
-import java.util.ArrayList;
-import java.util.List;
 
 import si.uni_lj.fe.tnuv.habittracker.data.local.dao.HabitDao;
 import si.uni_lj.fe.tnuv.habittracker.data.local.db.DatabaseClient;
@@ -24,22 +19,7 @@ public class HabitSettingsFragment extends Fragment {
 
     private static final String ARG_HABIT_ID = "habit_id";
 
-    // 32 preset colors (4 rows x 8 cols). Each is ARGB with full alpha.
-    private static final int[] PALETTE = {
-            0xFFEF5350, 0xFFEC407A, 0xFFAB47BC, 0xFF7E57C2,
-            0xFF5C6BC0, 0xFF42A5F5, 0xFF29B6F6, 0xFF26C6DA,
-            0xFF26A69A, 0xFF66BB6A, 0xFF9CCC65, 0xFFD4E157,
-            0xFFFFEE58, 0xFFFFCA28, 0xFFFFA726, 0xFFFF7043,
-            0xFF8D6E63, 0xFFBDBDBD, 0xFF78909C, 0xFF455A64,
-            0xFFE57373, 0xFFF06292, 0xFFBA68C8, 0xFF9575CD,
-            0xFF7986CB, 0xFF64B5F6, 0xFF4FC3F7, 0xFF4DD0E1,
-            0xFF4DB6AC, 0xFF81C784, 0xFFAED581, 0xFFDCE775
-    };
-
     private long habitId;
-    private int selectedColor;
-    private final List<View> swatches = new ArrayList<>();
-
     private HabitDao habitDao;
 
     public HabitSettingsFragment() {}
@@ -68,7 +48,6 @@ public class HabitSettingsFragment extends Fragment {
         EditText inputName = view.findViewById(R.id.input_name);
         GridLayout colorGrid = view.findViewById(R.id.color_grid);
         EditText inputFrequency = view.findViewById(R.id.input_frequency);
-        
         Button saveBtn = view.findViewById(R.id.btn_save);
 
         habitDao = DatabaseClient.getInstance(requireContext()).habitDao();
@@ -83,8 +62,7 @@ public class HabitSettingsFragment extends Fragment {
         inputName.setText(habit.name);
 
         // ===== Color =====
-        selectedColor = habit.color | 0xFF000000;
-        buildColorGrid(colorGrid);
+        ColorPickerHelper colorPicker = new ColorPickerHelper(colorGrid, habit.color);
 
         // ===== Frequency (Goal per 7 days) =====
         inputFrequency.setText(String.valueOf(habit.frequency));
@@ -104,9 +82,16 @@ public class HabitSettingsFragment extends Fragment {
             } catch (NumberFormatException e) {
                 // Keep default or show error
             }
+            // Boolean habits can be done at most once per day, so cap at 7 / 7 days
+            if (!habit.isMeasurable && newFrequency > 7) {
+                newFrequency = 7;
+                Toast.makeText(requireContext(),
+                        R.string.boolean_habit_max_frequency,
+                        Toast.LENGTH_SHORT).show();
+            }
 
             habit.name = newName;
-            habit.color = selectedColor;
+            habit.color = colorPicker.getSelectedColor();
             habit.frequency = newFrequency;
             habitDao.update(habit);
 
@@ -114,70 +99,5 @@ public class HabitSettingsFragment extends Fragment {
         });
 
         return view;
-    }
-
-    private void buildColorGrid(GridLayout grid) {
-        grid.post(() -> populateColorGrid(grid));
-    }
-
-    private void populateColorGrid(GridLayout grid) {
-        // grid.post(...) schedules this on the main thread; the fragment might have
-        // been detached before it runs (e.g., user pressed back quickly).
-        if (!isAdded()) return;
-
-        swatches.clear();
-        grid.removeAllViews();
-
-        int columns = grid.getColumnCount();
-        int marginPx = dp(3);
-        int sizePx = (grid.getWidth() / columns) - (2 * marginPx);
-        if (sizePx <= 0) sizePx = dp(32); // fallback
-
-        for (int i = 0; i < PALETTE.length; i++) {
-            final int color = PALETTE[i];
-
-            View swatch = new View(requireContext());
-            GridLayout.LayoutParams params = new GridLayout.LayoutParams();
-            params.width = sizePx;
-            params.height = sizePx;
-            params.setMargins(marginPx, marginPx, marginPx, marginPx);
-            swatch.setLayoutParams(params);
-            swatch.setTag(color);
-
-            swatch.setBackground(makeSwatchDrawable(color, color == selectedColor));
-
-            swatch.setOnClickListener(v -> {
-                selectedColor = color;
-                refreshSwatchBorders();
-            });
-
-            swatches.add(swatch);
-            grid.addView(swatch);
-        }
-    }
-
-    private void refreshSwatchBorders() {
-        for (View s : swatches) {
-            int color = (int) s.getTag();
-            s.setBackground(makeSwatchDrawable(color, color == selectedColor));
-        }
-    }
-
-    private GradientDrawable makeSwatchDrawable(int color, boolean selected) {
-        GradientDrawable d = new GradientDrawable();
-        d.setShape(GradientDrawable.OVAL);
-        d.setColor(color);
-        if (selected) {
-            d.setStroke(dp(3), 0xFF000000);
-        }
-        return d;
-    }
-
-    private int dp(int value) {
-        return (int) TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP,
-                value,
-                getResources().getDisplayMetrics()
-        );
     }
 }

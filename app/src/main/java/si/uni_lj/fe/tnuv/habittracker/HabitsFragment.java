@@ -10,6 +10,7 @@ import android.app.AlertDialog;
 import android.widget.EditText;
 import android.widget.CheckBox;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
@@ -106,6 +107,10 @@ public class HabitsFragment extends Fragment {
         EditText inputName = dialogView.findViewById(R.id.input_name);
         CheckBox checkboxMeasurable = dialogView.findViewById(R.id.checkbox_measurable);
         EditText inputFrequency = dialogView.findViewById(R.id.input_frequency);
+        android.widget.GridLayout colorGrid = dialogView.findViewById(R.id.color_grid);
+
+        // Default to the same green that habits used to be hard-coded to.
+        ColorPickerHelper colorPicker = new ColorPickerHelper(colorGrid, 0xFF66BB6A);
 
         new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.add_habit_title)
@@ -114,7 +119,7 @@ public class HabitsFragment extends Fragment {
 
                     String name = inputName.getText().toString().trim();
                     boolean isMeasurable = checkboxMeasurable.isChecked();
-                    
+
                     int frequency = 7;
                     try {
                         frequency = Integer.parseInt(inputFrequency.getText().toString());
@@ -123,13 +128,20 @@ public class HabitsFragment extends Fragment {
                     }
                     // Frequency must be at least 1 — zero/negative breaks score math
                     if (frequency < 1) frequency = 1;
+                    // Boolean habits can be done at most once per day, so cap at 7 / 7 days
+                    if (!isMeasurable && frequency > 7) {
+                        frequency = 7;
+                        Toast.makeText(requireContext(),
+                                R.string.boolean_habit_max_frequency,
+                                Toast.LENGTH_SHORT).show();
+                    }
 
                     if (!name.isEmpty()) {
                         SharedPreferences prefs = requireContext()
                                 .getSharedPreferences(AppPrefs.FILE, 0);
                         boolean addToTop = prefs.getBoolean(AppPrefs.ADD_TO_TOP, false);
 
-                        Habit habit = new Habit(name, true, isMeasurable, 0, frequency, 0xFF66BB6A);
+                        Habit habit = new Habit(name, true, isMeasurable, 0, frequency, colorPicker.getSelectedColor());
 
                         if (addToTop) {
                             Integer min = habitDao.getMinSequence();

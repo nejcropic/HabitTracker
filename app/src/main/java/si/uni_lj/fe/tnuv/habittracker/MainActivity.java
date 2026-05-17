@@ -48,14 +48,21 @@ public class MainActivity extends AppCompatActivity {
             db.clearAllTables();
 
             HabitDao habitDao = db.habitDao();
+
+            // Backdate the demo habits' createdAt so the score window includes the seeded
+            // history. Without this, createdAt defaults to today and the score only considers
+            // today's single entry — yielding ~14% for the Testing Habit.
+            String seededCreationDate = LocalDate.now().minusDays(89).toString();
+
             Habit h = new Habit("Testing Habit", true, false, 0, 7, 0xFF66BB6A);
+            h.createdAt = seededCreationDate;
             long habitId = habitDao.insert(h);
 
             seedTestData((int) habitId);
 
             Habit measurableHabit =
                     new Habit("Water Intake", true, true, 3000, 7, 0xFF42A5F5);
-
+            measurableHabit.createdAt = seededCreationDate;
             long measurableHabitId = habitDao.insert(measurableHabit);
 
             seedMeasurableTestData((int) measurableHabitId);
