@@ -3,11 +3,14 @@ package si.uni_lj.fe.tnuv.habittracker;
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.PopupMenu;
 import android.widget.Spinner;
@@ -21,7 +24,10 @@ import com.github.mikephil.charting.components.YAxis;
 import com.github.mikephil.charting.data.BarData;
 import com.github.mikephil.charting.data.BarDataSet;
 import com.github.mikephil.charting.data.BarEntry;
+import com.github.mikephil.charting.data.Entry;
 import com.github.mikephil.charting.formatter.ValueFormatter;
+import com.github.mikephil.charting.highlight.Highlight;
+import com.github.mikephil.charting.listener.OnChartValueSelectedListener;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -53,11 +59,18 @@ public class StatsFragment extends Fragment {
     private static final float VISIBLE_BARS = 10f;
 
     private long habitId;
+    private Habit habit;                              // kept as field for edit dialogs + onResume
     private BarChart chart;
-    private List<HabitEntry> allEntries = new ArrayList<>();
+    private List<HabitEntry> allEntries  = new ArrayList<>();
+    private List<LocalDate>  bucketDates = new ArrayList<>(); // index → date for Day-tap edits
     private Spinner  rangeSpinner;
     private TextView titleView;
     private TextView goalView;
+    private TextView streakView;
+    private TextView bestView;
+    private TextView rateView;
+    private TextView chartHintView;
+    private HabitEntryDao entryDao;
     private int habitColor = 0xFF66BB6A;
 
     public StatsFragment() {}
@@ -83,22 +96,22 @@ public class StatsFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_stats, container, false);
 
         // ===== VIEWS =====
-        titleView    = view.findViewById(R.id.title);
-        goalView     = view.findViewById(R.id.text_weekly_goal);
+        titleView     = view.findViewById(R.id.title);
+        goalView      = view.findViewById(R.id.text_weekly_goal);
+        chartHintView = view.findViewById(R.id.text_chart_hint);
+        streakView    = view.findViewById(R.id.streak);
+        bestView      = view.findViewById(R.id.best_streak);
+        rateView      = view.findViewById(R.id.completion_rate);
+        rangeSpinner  = view.findViewById(R.id.spinner_range);
+        chart         = view.findViewById(R.id.chart);
+
         ImageButton optionsBtn = view.findViewById(R.id.btn_habit_options);
         optionsBtn.setOnClickListener(v -> showOptionsMenu(v));
 
-        TextView streakView = view.findViewById(R.id.streak);
-        TextView bestView   = view.findViewById(R.id.best_streak);
-        TextView rateView   = view.findViewById(R.id.completion_rate);
-
-        rangeSpinner = view.findViewById(R.id.spinner_range);
-        chart        = view.findViewById(R.id.chart);
-
         // ===== DATABASE =====
-        HabitEntryDao entryDao = DatabaseClient.getInstance(requireContext()).habitEntryDao();
-        HabitDao habitDao      = DatabaseClient.getInstance(requireContext()).habitDao();
-        Habit habit            = habitDao.getHabitById((int) habitId);
+        entryDao = DatabaseClient.getInstance(requireContext()).habitEntryDao();
+        HabitDao habitDao = DatabaseClient.getInstance(requireContext()).habitDao();
+        habit = habitDao.getHabitById((int) habitId);
 
         if (habit != null) {
             titleView.setText(habit.name);
@@ -111,16 +124,20 @@ public class StatsFragment extends Fragment {
         allEntries.sort((a, b) -> a.date.compareTo(b.date));
 
         // ===== STATS =====
-        if (allEntries.isEmpty()) {
-            streakView.setText("0");
-            bestView.setText("0");
-            rateView.setText("0%");
-        } else {
-            streakView.setText(String.valueOf(calculateCurrentStreak(habit, allEntries)));
-            bestView.setText(String.valueOf(calculateBestStreak(habit, allEntries)));
-            rateView.setText(String.format(Locale.US, "%.1f%%",
-                    calculateCompletionScore(habit, allEntries)));
-        }
+        refreshStatCards();
+
+        // ===== CHART TAP — edit a day's entry by tapping its bar (Day view only) =====
+        chart.setOnChartValueSelectedListener(new OnChartValueSelectedListener() {
+            @Override
+            public void onValueSelected(Entry e, Highlight h) {
+                if (rangeSpinner == null || rangeSpinner.getSelectedItem() == null) return;
+                if (!GRAN_DAY.equals(rangeSpinner.getSelectedItem().toString())) return;
+                int idx = (int) e.getX();
+                if (idx < 0 || idx >= bucketDates.size()) return;
+                showEditEntryDialog(bucketDates.get(idx));
+            }
+            @Override public void onNothingSelected() {}
+        });
 
         // ===== GRANULARITY SPINNER =====
         ArrayAdapter<String> rangeAdapter = new ArrayAdapter<>(
@@ -152,11 +169,19 @@ public class StatsFragment extends Fragment {
 
         List<BarEntry> bars   = new ArrayList<>();
         List<String>   labels = new ArrayList<>();
+        bucketDates = new ArrayList<>();
 
         int i = 0;
         for (Map.Entry<LocalDate, Integer> e : buckets.entrySet()) {
             bars.add(new BarEntry(i++, e.getValue()));
             labels.add(formatLabel(e.getKey(), granularity));
+            bucketDates.add(e.getKey());
+        }
+
+        // Show tap-to-edit hint only in Day view
+        if (chartHintView != null) {
+            chartHintView.setVisibility(
+                    GRAN_DAY.equals(granularity) ? View.VISIBLE : View.GONE);
         }
 
         int nightModeFlag = getResources().getConfiguration().uiMode
@@ -229,14 +254,140 @@ public class StatsFragment extends Fragment {
     }
 
     // =========================================================================
+    // Entry editing (Day-view tap)
+    // =========================================================================
+
+    private void showEditEntryDialog(LocalDate date) {
+        if (habit == null) return;
+        HabitEntry existing = entryDao.getEntryForDate((int) habitId, date.toString());
+        String dateLabel = date.format(
+                DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()));
+
+        if (habit.isMeasurable) {
+            showMeasurableEditDialog(date, existing, dateLabel);
+        } else {
+            showBooleanEditDialog(date, existing, dateLabel);
+        }
+    }
+
+    private void showBooleanEditDialog(LocalDate date, HabitEntry existing, String dateLabel) {
+        boolean currentlyDone = existing != null && existing.value > 0;
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle(dateLabel)
+                .setMessage(currentlyDone ? "Currently: Done" : "Currently: Not done")
+                .setPositiveButton("Done",    (d, w) -> saveEntry(date, 1))
+                .setNeutralButton("Not done", (d, w) -> saveEntry(date, 0))
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    private void showMeasurableEditDialog(LocalDate date, HabitEntry existing, String dateLabel) {
+        View dialogView = LayoutInflater.from(requireContext())
+                .inflate(R.layout.dialog_measurable_entry, null);
+
+        EditText editCurrent   = dialogView.findViewById(R.id.edit_current_value);
+        EditText editDelta     = dialogView.findViewById(R.id.edit_delta);
+        TextView textTotal     = dialogView.findViewById(R.id.text_total);
+        TextView textUnit      = dialogView.findViewById(R.id.text_unit);
+        TextView textUnitDelta = dialogView.findViewById(R.id.text_unit_delta);
+
+        String unit = habit.unit != null ? habit.unit : "";
+        textUnit.setText(unit);
+        textUnitDelta.setText(unit);
+
+        if (existing != null) {
+            editCurrent.setText(String.valueOf(existing.value));
+            editCurrent.selectAll();
+        }
+
+        TextWatcher watcher = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override
+            public void afterTextChanged(Editable s) {
+                int base  = parseOrZero(editCurrent.getText().toString());
+                int delta = parseOrZero(editDelta.getText().toString());
+                String deltaStr = editDelta.getText().toString().trim();
+                if (!deltaStr.isEmpty() && !deltaStr.equals("-") && delta != 0) {
+                    int total = base + delta;
+                    textTotal.setText("= " + total + (unit.isEmpty() ? "" : "  " + unit));
+                    textTotal.setVisibility(View.VISIBLE);
+                } else {
+                    textTotal.setVisibility(View.GONE);
+                }
+            }
+        };
+        editCurrent.addTextChangedListener(watcher);
+        editDelta.addTextChangedListener(watcher);
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle(dateLabel)
+                .setView(dialogView)
+                .setPositiveButton(R.string.action_save, (dialog, which) -> {
+                    int base  = parseOrZero(editCurrent.getText().toString());
+                    int delta = parseOrZero(editDelta.getText().toString());
+                    saveEntry(date, base + delta);
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    private void saveEntry(LocalDate date, int value) {
+        String dateStr = date.toString();
+        HabitEntry entry = entryDao.getEntryForDate((int) habitId, dateStr);
+        if (entry == null) {
+            entry = new HabitEntry();
+            entry.habitId = (int) habitId;
+            entry.date    = dateStr;
+            entry.value   = value;
+            entryDao.insert(entry);
+        } else {
+            entry.value = value;
+            entryDao.update(entry);
+        }
+        // Reload and refresh everything so the chart and stats reflect the edit immediately.
+        allEntries = entryDao.getEntriesForHabit((int) habitId);
+        allEntries.sort((a, b) -> a.date.compareTo(b.date));
+        refreshStatCards();
+        if (rangeSpinner != null && rangeSpinner.getSelectedItem() != null) {
+            setupBarChart(rangeSpinner.getSelectedItem().toString());
+        }
+    }
+
+    private static int parseOrZero(String s) {
+        if (s == null || s.isEmpty() || s.equals("-")) return 0;
+        try {
+            return Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    // =========================================================================
+    // Stat cards
+    // =========================================================================
+
+    private void refreshStatCards() {
+        if (allEntries.isEmpty()) {
+            streakView.setText("0");
+            bestView.setText("0");
+            rateView.setText("0%");
+        } else {
+            streakView.setText(String.valueOf(calculateCurrentStreak(habit, allEntries)));
+            bestView.setText(String.valueOf(calculateBestStreak(habit, allEntries)));
+            rateView.setText(String.format(Locale.US, "%.1f%%",
+                    calculateCompletionScore(habit, allEntries)));
+        }
+    }
+
+    // =========================================================================
     // Aggregation & label formatting
     // =========================================================================
 
     private LinkedHashMap<LocalDate, Integer> aggregate(List<HabitEntry> entries, String gran) {
         LinkedHashMap<LocalDate, Integer> buckets = new LinkedHashMap<>();
 
-        // For Day granularity pre-fill every date in the range with 0 so days with no
-        // logged entry still appear as zero-height bars in the chart.
         if (GRAN_DAY.equals(gran) && !entries.isEmpty()) {
             try {
                 LocalDate first = LocalDate.parse(entries.get(0).date);
@@ -291,7 +442,7 @@ public class StatsFragment extends Fragment {
         super.onResume();
         if (titleView != null && habitId != 0) {
             HabitDao habitDao = DatabaseClient.getInstance(requireContext()).habitDao();
-            Habit habit = habitDao.getHabitById((int) habitId);
+            habit = habitDao.getHabitById((int) habitId);
             if (habit != null) {
                 titleView.setText(habit.name);
                 goalView.setText(buildGoalLabel(habit));
@@ -332,9 +483,7 @@ public class StatsFragment extends Fragment {
                 .setTitle(R.string.delete_habit_title)
                 .setMessage(R.string.delete_habit_message)
                 .setPositiveButton(R.string.action_delete, (dialog, which) -> {
-                    HabitDao habitDao     = DatabaseClient.getInstance(requireContext()).habitDao();
-                    HabitEntryDao entryDao = DatabaseClient.getInstance(requireContext()).habitEntryDao();
-                    Habit habit = habitDao.getHabitById((int) habitId);
+                    HabitDao habitDao = DatabaseClient.getInstance(requireContext()).habitDao();
                     if (habit != null) {
                         entryDao.deleteForHabit((int) habitId);
                         habitDao.delete(habit);

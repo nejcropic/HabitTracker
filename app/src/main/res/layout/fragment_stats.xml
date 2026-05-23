@@ -176,6 +176,18 @@
                 android:layout_height="300dp"
                 android:layout_marginTop="8dp"/>
 
+            <!-- Shown only in Day granularity to hint the tap-to-edit feature -->
+            <TextView
+                android:id="@+id/text_chart_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/chart_tap_hint"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:layout_marginTop="4dp"
+                android:visibility="gone" />
+
 
         </LinearLayout>
 

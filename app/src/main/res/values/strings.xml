@@ -32,5 +32,6 @@
     <string name="delete_habit_message">This will permanently delete the habit and all of its entries.</string>
     <string name="name_cannot_be_empty">Name cannot be empty</string>
     <string name="enter_habit_name">Enter habit name</string>
+    <string name="chart_tap_hint">Tap a bar to edit that day\'s entry</string>
     <string name="boolean_habit_max_frequency">Maximum weekly goal for non-measurable habits is 7</string>
 </resources>
