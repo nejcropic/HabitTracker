@@ -1,6 +1,7 @@
 package si.uni_lj.fe.tnuv.habittracker;
 
 import android.Manifest;
+import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -9,6 +10,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -55,16 +57,20 @@ public class PomodoroFragment extends Fragment implements PomodoroEngine.Listene
 
         View view = inflater.inflate(R.layout.fragment_pomodoro, container, false);
 
-        timerText = view.findViewById(R.id.timer_text);
-        phaseText = view.findViewById(R.id.phase_text);
-        btnStart = view.findViewById(R.id.btn_start);
-        btnReset = view.findViewById(R.id.btn_reset);
+        timerText     = view.findViewById(R.id.timer_text);
+        phaseText     = view.findViewById(R.id.phase_text);
+        btnStart      = view.findViewById(R.id.btn_start);
+        btnReset      = view.findViewById(R.id.btn_reset);
         progressCircle = view.findViewById(R.id.progress_circle);
 
         engine = PomodoroEngine.get(requireContext());
 
         btnStart.setOnClickListener(v -> onStartButtonClicked());
         btnReset.setOnClickListener(v -> engine.reset());
+
+        // Tapping the clock face (timer text or the circle) opens the settings popup.
+        timerText.setOnClickListener(v -> showTimerSettingsDialog());
+        progressCircle.setOnClickListener(v -> showTimerSettingsDialog());
 
         return view;
     }
@@ -109,6 +115,57 @@ public class PomodoroFragment extends Fragment implements PomodoroEngine.Listene
         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
     }
 
+    // ---- settings popup ------------------------------------------------------
+
+    private void showTimerSettingsDialog() {
+        View dialogView = LayoutInflater.from(requireContext())
+                .inflate(R.layout.dialog_pomodoro_settings, null);
+
+        EditText inputWork = dialogView.findViewById(R.id.input_work_minutes);
+        EditText inputRest = dialogView.findViewById(R.id.input_rest_minutes);
+
+        SharedPreferences prefs = requireContext().getSharedPreferences(AppPrefs.FILE, 0);
+        inputWork.setText(String.valueOf(
+                prefs.getInt(AppPrefs.POMODORO_WORK_MINUTES, AppPrefs.DEFAULT_WORK_MINUTES)));
+        inputRest.setText(String.valueOf(
+                prefs.getInt(AppPrefs.POMODORO_REST_MINUTES, AppPrefs.DEFAULT_REST_MINUTES)));
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Timer Settings")
+                .setView(dialogView)
+                .setPositiveButton(R.string.action_save, (dialog, which) -> {
+                    SharedPreferences.Editor editor = prefs.edit();
+
+                    Integer work = parseMinutes(inputWork.getText().toString());
+                    if (work != null) editor.putInt(AppPrefs.POMODORO_WORK_MINUTES, work);
+
+                    Integer rest = parseMinutes(inputRest.getText().toString());
+                    if (rest != null) editor.putInt(AppPrefs.POMODORO_REST_MINUTES, rest);
+
+                    editor.apply();
+
+                    // If the timer hasn't started yet, refresh the preview immediately.
+                    if (engine.getState() == PomodoroEngine.State.IDLE) {
+                        renderState();
+                    }
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    // Returns null for empty/invalid input (= keep existing). Clamps to 1..180.
+    private Integer parseMinutes(String text) {
+        if (text == null || text.trim().isEmpty()) return null;
+        try {
+            int value = Integer.parseInt(text.trim());
+            if (value < 1)   value = 1;
+            if (value > 180) value = 180;
+            return value;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     // ---- PomodoroEngine.Listener ------------------------------------------
 
     @Override
@@ -144,7 +201,7 @@ public class PomodoroFragment extends Fragment implements PomodoroEngine.Listene
         }
 
         // RUNNING or PAUSED
-        long total = engine.getTotalMs();
+        long total     = engine.getTotalMs();
         long remaining = engine.getRemainingMs();
 
         phaseText.setText(PomodoroEngine.PHASE_WORK.equals(engine.getCurrentPhase())
@@ -162,8 +219,8 @@ public class PomodoroFragment extends Fragment implements PomodoroEngine.Listene
 
     private void updateTimerText(long ms) {
         int totalSec = (int) (ms / 1000);
-        int minutes = totalSec / 60;
-        int seconds = totalSec % 60;
+        int minutes  = totalSec / 60;
+        int seconds  = totalSec % 60;
         timerText.setText(String.format(Locale.US, "%02d:%02d", minutes, seconds));
     }
 }

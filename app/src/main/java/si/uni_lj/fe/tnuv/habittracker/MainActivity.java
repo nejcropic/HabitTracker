@@ -63,6 +63,7 @@ public class MainActivity extends AppCompatActivity {
             Habit measurableHabit =
                     new Habit("Water Intake", true, true, 3000, 7, 0xFF42A5F5);
             measurableHabit.createdAt = seededCreationDate;
+            measurableHabit.unit = "ml";
             long measurableHabitId = habitDao.insert(measurableHabit);
 
             seedMeasurableTestData((int) measurableHabitId);
@@ -107,6 +108,12 @@ public class MainActivity extends AppCompatActivity {
 
     private boolean loadFragment(Fragment fragment) {
         if (fragment != null) {
+            // Always clear any detail screens (Stats, HabitSettings) that may be on the
+            // back stack before switching tabs, so the stack is never left in a dirty state.
+            getSupportFragmentManager().popBackStack(
+                    null,
+                    androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
+
             getSupportFragmentManager()
                     .beginTransaction()
                     .replace(R.id.container, fragment)
@@ -120,15 +127,30 @@ public class MainActivity extends AppCompatActivity {
         return false;
     }
 
-    public void goToHabitsList() {
-        // Pop everything off the back stack (e.g., StatsFragment) so Back won't
-        // return to a deleted habit's stats screen.
-        getSupportFragmentManager().popBackStack(
-                null,
-                androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE
-        );
+    @Override
+    public void onBackPressed() {
+        androidx.fragment.app.FragmentManager fm = getSupportFragmentManager();
+        Fragment current = fm.findFragmentById(R.id.container);
 
-        // Selecting Home triggers the bottom-nav listener which loads HabitsFragment.
+        // If a detail screen (Stats, HabitSettings) is on the back stack, or the user is
+        // on Pomodoro/Settings — bring them back to the habits list.
+        if (fm.getBackStackEntryCount() > 0 || !(current instanceof HabitsFragment)) {
+            fm.popBackStack(null,
+                    androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
+            loadFragment(new HabitsFragment());
+            bottomNav.setSelectedItemId(R.id.nav_home);
+            return;
+        }
+
+        // Already on the habits list with an empty back stack → exit the app.
+        super.onBackPressed();
+    }
+
+    public void goToHabitsList() {
+        // loadFragment already clears the back stack, then replaces the container.
+        // setSelectedItemId keeps the bottom nav highlight correct, but we don't rely
+        // on its listener to load the fragment (it's a no-op when home is already selected).
+        loadFragment(new HabitsFragment());
         bottomNav.setSelectedItemId(R.id.nav_home);
     }
 

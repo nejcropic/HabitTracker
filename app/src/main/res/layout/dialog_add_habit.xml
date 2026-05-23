@@ -18,6 +18,18 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"/>
 
+    <!-- Unit field — only shown for measurable habits. Hidden by default to match the
+         checkbox's initial unchecked state. Toggled in HabitsFragment.showAddHabitDialog. -->
+    <EditText
+        android:id="@+id/input_unit"
+        android:hint="Unit (e.g. ml, pages, reps)"
+        android:visibility="gone"
+        android:paddingTop="8dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:inputType="text"
+        android:maxLength="20" />
+
     <TextView
         android:id="@+id/label_frequency"
         android:text="Weekly Goal (times or total units):"

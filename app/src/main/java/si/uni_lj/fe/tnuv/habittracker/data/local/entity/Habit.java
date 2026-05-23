@@ -25,6 +25,8 @@ public class Habit {
 
     public String createdAt;      // "yyyy-MM-dd"
 
+    public String unit;           // measurable habits only, e.g. "ml" or "pages". Null otherwise.
+
     public Habit(String name, boolean isGoodHabit, boolean isMeasurable,
                  int targetValue, int frequency, int color) {
         this.name = name;
@@ -35,5 +37,6 @@ public class Habit {
         this.color = color;
         this.sequence = 0;
         this.createdAt = LocalDate.now().toString();
+        this.unit = null;
     }
 }

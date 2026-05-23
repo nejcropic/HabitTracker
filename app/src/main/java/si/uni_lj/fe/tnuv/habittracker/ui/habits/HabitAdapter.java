@@ -1,6 +1,10 @@
 package si.uni_lj.fe.tnuv.habittracker.ui.habits;
 import si.uni_lj.fe.tnuv.habittracker.ui.habits.HabitWithEntry;
 
+import android.app.AlertDialog;
+import android.content.Context;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -64,7 +68,7 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
         if (!habit.isMeasurable) {
 
             holder.checkbox.setVisibility(View.VISIBLE);
-            holder.editText.setVisibility(View.GONE);
+            holder.valueText.setVisibility(View.GONE);
 
             boolean isDone = entry != null && entry.value == 1;
 
@@ -90,47 +94,115 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
         } else {
 
             holder.checkbox.setVisibility(View.GONE);
-            holder.editText.setVisibility(View.VISIBLE);
+            holder.valueText.setVisibility(View.VISIBLE);
 
-            holder.editText.setOnFocusChangeListener(null);
-
+            // Display "1299 ml" (or "— ml" when nothing logged today)
+            String unit = habit.unit != null ? habit.unit : "";
             if (entry != null) {
-                holder.editText.setText(String.valueOf(entry.value));
+                holder.valueText.setText(unit.isEmpty()
+                        ? String.valueOf(entry.value)
+                        : entry.value + " " + unit);
             } else {
-                holder.editText.setText("");
+                holder.valueText.setText(unit.isEmpty() ? "—" : "— " + unit);
             }
 
-            holder.editText.setOnFocusChangeListener((v, hasFocus) -> {
-                if (!hasFocus) {
-                    String text = holder.editText.getText().toString();
-
-                    if (!text.isEmpty()) {
-                        // Pasting non-numeric text or numbers > Integer.MAX_VALUE both
-                        // throw NumberFormatException — guard so the app doesn't crash.
-                        int value;
-                        try {
-                            value = Integer.parseInt(text);
-                        } catch (NumberFormatException e) {
-                            return;
-                        }
-
-                        HabitEntry currentEntry = entryDao.getEntryForDate(habit.id, today);
-
-                        if (currentEntry == null) {
-                            currentEntry = new HabitEntry();
-                            currentEntry.habitId = habit.id;
-                            currentEntry.date = today;
-                            currentEntry.value = value;
-                            entryDao.insert(currentEntry);
-                        } else {
-                            currentEntry.value = value;
-                            entryDao.update(currentEntry);
-                        }
-                    }
-                }
+            // Tap on the value chip → open the entry dialog.
+            // Clicking elsewhere on the row still triggers the itemView listener (stats).
+            holder.valueText.setOnClickListener(v -> {
+                int pos = holder.getAdapterPosition();
+                if (pos == RecyclerView.NO_POSITION) return;
+                showMeasurableEntryDialog(habit, items.get(pos).entry, today, pos, v);
             });
         }
     }
+
+    // -------------------------------------------------------------------------
+    // Measurable entry dialog
+    // -------------------------------------------------------------------------
+
+    private void showMeasurableEntryDialog(Habit habit, HabitEntry existingEntry,
+                                           String today, int adapterPosition, View anchor) {
+        Context ctx = anchor.getContext();
+        View dialogView = LayoutInflater.from(ctx)
+                .inflate(R.layout.dialog_measurable_entry, null);
+
+        EditText editCurrent  = dialogView.findViewById(R.id.edit_current_value);
+        EditText editDelta    = dialogView.findViewById(R.id.edit_delta);
+        TextView textTotal    = dialogView.findViewById(R.id.text_total);
+        TextView textUnit     = dialogView.findViewById(R.id.text_unit);
+        TextView textUnitDelta = dialogView.findViewById(R.id.text_unit_delta);
+
+        String unit = habit.unit != null ? habit.unit : "";
+        textUnit.setText(unit);
+        textUnitDelta.setText(unit);
+
+        // Pre-fill the current stored value (empty = 0 implied by hint)
+        if (existingEntry != null) {
+            editCurrent.setText(String.valueOf(existingEntry.value));
+            editCurrent.selectAll();
+        }
+
+        // Live "= total unit" label — appears only when delta is non-zero
+        TextWatcher watcher = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override
+            public void afterTextChanged(Editable s) {
+                int base  = parseOrZero(editCurrent.getText().toString());
+                int delta = parseOrZero(editDelta.getText().toString());
+                String deltaStr = editDelta.getText().toString().trim();
+                if (!deltaStr.isEmpty() && !deltaStr.equals("-") && delta != 0) {
+                    int total = base + delta;
+                    String label = "= " + total + (unit.isEmpty() ? "" : "  " + unit);
+                    textTotal.setText(label);
+                    textTotal.setVisibility(View.VISIBLE);
+                } else {
+                    textTotal.setVisibility(View.GONE);
+                }
+            }
+        };
+        editCurrent.addTextChangedListener(watcher);
+        editDelta.addTextChangedListener(watcher);
+
+        new AlertDialog.Builder(ctx)
+                .setTitle(habit.name)
+                .setView(dialogView)
+                .setPositiveButton(R.string.action_save, (dialog, which) -> {
+                    int base  = parseOrZero(editCurrent.getText().toString());
+                    int delta = parseOrZero(editDelta.getText().toString());
+                    int total = base + delta;
+
+                    HabitEntry entry = entryDao.getEntryForDate(habit.id, today);
+                    if (entry == null) {
+                        entry = new HabitEntry();
+                        entry.habitId = habit.id;
+                        entry.date = today;
+                        entry.value = total;
+                        entryDao.insert(entry);
+                    } else {
+                        entry.value = total;
+                        entryDao.update(entry);
+                    }
+
+                    // Reflect the new value immediately without a full list reload
+                    items.get(adapterPosition).entry = entry;
+                    notifyItemChanged(adapterPosition);
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
+    // Returns 0 for empty / unparseable / out-of-range strings
+    private static int parseOrZero(String s) {
+        if (s == null || s.isEmpty() || s.equals("-")) return 0;
+        try {
+            return Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    // -------------------------------------------------------------------------
 
     @Override
     public int getItemCount() {
@@ -160,17 +232,20 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
 
         TextView name;
         CheckBox checkbox;
-        EditText editText;
+        TextView valueText;   // measurable habits — tapping opens entry dialog
         View colorBar;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
 
-            name = itemView.findViewById(R.id.text_habit_name);
-            checkbox = itemView.findViewById(R.id.checkbox_done);
-            editText = itemView.findViewById(R.id.edit_value);
-            colorBar = itemView.findViewById(R.id.color_bar);
+            name      = itemView.findViewById(R.id.text_habit_name);
+            checkbox  = itemView.findViewById(R.id.checkbox_done);
+            valueText = itemView.findViewById(R.id.text_value);
+            colorBar  = itemView.findViewById(R.id.color_bar);
 
+            // Whole-row tap → stats screen (works for both habit types;
+            // for measurable habits the valueText has its own listener
+            // that consumes the tap before it reaches itemView).
             itemView.setOnClickListener(v -> {
                 int position = getAdapterPosition();
                 if (listener != null && position != RecyclerView.NO_POSITION) {

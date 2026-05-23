@@ -32,7 +32,6 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
                     android:text="@string/stats_title_default"
                     android:textSize="20sp"
                     android:textStyle="bold" />
@@ -46,6 +45,17 @@
                     android:contentDescription="Habit options" />
 
             </LinearLayout>
+
+            <!-- Weekly goal line: "Weekly goal: 5" or "Weekly goal: 3 000 ml" -->
+            <TextView
+                android:id="@+id/text_weekly_goal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="4dp" />
 
             <LinearLayout
                 android:orientation="horizontal"
@@ -165,6 +175,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="300dp"
                 android:layout_marginTop="8dp"/>
+
 
         </LinearLayout>
 

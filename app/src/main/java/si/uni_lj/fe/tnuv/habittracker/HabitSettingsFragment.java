@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.GridLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.fragment.app.Fragment;
@@ -48,6 +49,8 @@ public class HabitSettingsFragment extends Fragment {
         EditText inputName = view.findViewById(R.id.input_name);
         GridLayout colorGrid = view.findViewById(R.id.color_grid);
         EditText inputFrequency = view.findViewById(R.id.input_frequency);
+        TextView labelUnit = view.findViewById(R.id.label_unit);
+        EditText inputUnit = view.findViewById(R.id.input_unit);
         Button saveBtn = view.findViewById(R.id.btn_save);
 
         habitDao = DatabaseClient.getInstance(requireContext()).habitDao();
@@ -66,6 +69,16 @@ public class HabitSettingsFragment extends Fragment {
 
         // ===== Frequency (Goal per 7 days) =====
         inputFrequency.setText(String.valueOf(habit.frequency));
+
+        // ===== Unit (measurable habits only) =====
+        if (habit.isMeasurable) {
+            labelUnit.setVisibility(View.VISIBLE);
+            inputUnit.setVisibility(View.VISIBLE);
+            inputUnit.setText(habit.unit == null ? "" : habit.unit);
+        } else {
+            labelUnit.setVisibility(View.GONE);
+            inputUnit.setVisibility(View.GONE);
+        }
 
         // ===== Save =====
         saveBtn.setOnClickListener(v -> {
@@ -93,6 +106,10 @@ public class HabitSettingsFragment extends Fragment {
             habit.name = newName;
             habit.color = colorPicker.getSelectedColor();
             habit.frequency = newFrequency;
+            if (habit.isMeasurable) {
+                String unit = inputUnit.getText().toString().trim();
+                habit.unit = unit.isEmpty() ? null : unit;
+            }
             habitDao.update(habit);
 
             getParentFragmentManager().popBackStack();

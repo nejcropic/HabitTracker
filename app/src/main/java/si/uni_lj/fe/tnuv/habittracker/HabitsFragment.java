@@ -107,56 +107,78 @@ public class HabitsFragment extends Fragment {
         EditText inputName = dialogView.findViewById(R.id.input_name);
         CheckBox checkboxMeasurable = dialogView.findViewById(R.id.checkbox_measurable);
         EditText inputFrequency = dialogView.findViewById(R.id.input_frequency);
+        EditText inputUnit = dialogView.findViewById(R.id.input_unit);
         android.widget.GridLayout colorGrid = dialogView.findViewById(R.id.color_grid);
+
+        // Show/hide the unit field based on the measurable checkbox.
+        checkboxMeasurable.setOnCheckedChangeListener((buttonView, isChecked) ->
+                inputUnit.setVisibility(isChecked ? View.VISIBLE : View.GONE));
 
         // Default to the same green that habits used to be hard-coded to.
         ColorPickerHelper colorPicker = new ColorPickerHelper(colorGrid, 0xFF66BB6A);
 
-        new AlertDialog.Builder(requireContext())
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.add_habit_title)
                 .setView(dialogView)
-                .setPositiveButton(R.string.action_save, (dialog, which) -> {
-
-                    String name = inputName.getText().toString().trim();
-                    boolean isMeasurable = checkboxMeasurable.isChecked();
-
-                    int frequency = 7;
-                    try {
-                        frequency = Integer.parseInt(inputFrequency.getText().toString());
-                    } catch (NumberFormatException e) {
-                        // Keep default 7
-                    }
-                    // Frequency must be at least 1 — zero/negative breaks score math
-                    if (frequency < 1) frequency = 1;
-                    // Boolean habits can be done at most once per day, so cap at 7 / 7 days
-                    if (!isMeasurable && frequency > 7) {
-                        frequency = 7;
-                        Toast.makeText(requireContext(),
-                                R.string.boolean_habit_max_frequency,
-                                Toast.LENGTH_SHORT).show();
-                    }
-
-                    if (!name.isEmpty()) {
-                        SharedPreferences prefs = requireContext()
-                                .getSharedPreferences(AppPrefs.FILE, 0);
-                        boolean addToTop = prefs.getBoolean(AppPrefs.ADD_TO_TOP, false);
-
-                        Habit habit = new Habit(name, true, isMeasurable, 0, frequency, colorPicker.getSelectedColor());
-
-                        if (addToTop) {
-                            Integer min = habitDao.getMinSequence();
-                            habit.sequence = (min != null) ? min - 1 : 0;
-                        } else {
-                            Integer max = habitDao.getMaxSequence();
-                            habit.sequence = (max != null) ? max + 1 : 0;
-                        }
-
-                        habitDao.insert(habit);
-                        refreshHabits();
-                    }
-                })
+                .setPositiveButton(R.string.action_save, null) // overridden below to block dismiss on error
                 .setNegativeButton(R.string.action_cancel, null)
-                .show();
+                .create();
+
+        dialog.setOnShowListener(d -> {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+
+                String name = inputName.getText().toString().trim();
+                if (name.isEmpty()) {
+                    Toast.makeText(requireContext(),
+                            R.string.enter_habit_name, Toast.LENGTH_SHORT).show();
+                    return; // keep dialog open
+                }
+
+                boolean isMeasurable = checkboxMeasurable.isChecked();
+
+                int frequency = 7;
+                try {
+                    frequency = Integer.parseInt(inputFrequency.getText().toString());
+                } catch (NumberFormatException e) {
+                    // Keep default 7
+                }
+                // Frequency must be at least 1 — zero/negative breaks score math
+                if (frequency < 1) frequency = 1;
+                // Boolean habits can be done at most once per day, so cap at 7 / 7 days
+                if (!isMeasurable && frequency > 7) {
+                    frequency = 7;
+                    Toast.makeText(requireContext(),
+                            R.string.boolean_habit_max_frequency,
+                            Toast.LENGTH_SHORT).show();
+                }
+
+                SharedPreferences prefs = requireContext()
+                        .getSharedPreferences(AppPrefs.FILE, 0);
+                boolean addToTop = prefs.getBoolean(AppPrefs.ADD_TO_TOP, false);
+
+                Habit habit = new Habit(name, true, isMeasurable, 0, frequency, colorPicker.getSelectedColor());
+
+                // Only set the unit for measurable habits — meaningless otherwise.
+                if (isMeasurable) {
+                    String unit = inputUnit.getText().toString().trim();
+                    habit.unit = unit.isEmpty() ? null : unit;
+                }
+
+                if (addToTop) {
+                    Integer min = habitDao.getMinSequence();
+                    habit.sequence = (min != null) ? min - 1 : 0;
+                } else {
+                    Integer max = habitDao.getMaxSequence();
+                    habit.sequence = (max != null) ? max + 1 : 0;
+                }
+
+                habitDao.insert(habit);
+                refreshHabits();
+                dialog.dismiss();
+            });
+        });
+
+        dialog.show();
     }
 
     private void refreshHabits() {

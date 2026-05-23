@@ -44,26 +44,23 @@ public class StatsFragment extends Fragment {
 
     private static final String ARG_HABIT_ID = "habit_id";
 
-    // Granularity options shown in the spinner. Each picks how entries get bucketed.
-    private static final String GRAN_DAY = "Day";
-    private static final String GRAN_WEEK = "Week";
+    private static final String GRAN_DAY   = "Day";
+    private static final String GRAN_WEEK  = "Week";
     private static final String GRAN_MONTH = "Month";
-    private static final String GRAN_YEAR = "Year";
+    private static final String GRAN_YEAR  = "Year";
     private static final String[] GRANULARITIES = {GRAN_DAY, GRAN_WEEK, GRAN_MONTH, GRAN_YEAR};
 
-    // How many bars fit on screen at once before the user needs to scroll.
     private static final float VISIBLE_BARS = 10f;
 
     private long habitId;
     private BarChart chart;
     private List<HabitEntry> allEntries = new ArrayList<>();
-    private Spinner rangeSpinner;
+    private Spinner  rangeSpinner;
     private TextView titleView;
-    private int habitColor = 0xFF66BB6A; // overridden once habit loads
+    private TextView goalView;
+    private int habitColor = 0xFF66BB6A;
 
-    public StatsFragment() {
-        // Required empty constructor
-    }
+    public StatsFragment() {}
 
     public static StatsFragment newInstance(long habitId) {
         StatsFragment fragment = new StatsFragment();
@@ -86,26 +83,27 @@ public class StatsFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_stats, container, false);
 
         // ===== VIEWS =====
-        titleView = view.findViewById(R.id.title);
+        titleView    = view.findViewById(R.id.title);
+        goalView     = view.findViewById(R.id.text_weekly_goal);
         ImageButton optionsBtn = view.findViewById(R.id.btn_habit_options);
         optionsBtn.setOnClickListener(v -> showOptionsMenu(v));
 
         TextView streakView = view.findViewById(R.id.streak);
-        TextView bestView = view.findViewById(R.id.best_streak);
-        TextView rateView = view.findViewById(R.id.completion_rate);
+        TextView bestView   = view.findViewById(R.id.best_streak);
+        TextView rateView   = view.findViewById(R.id.completion_rate);
 
         rangeSpinner = view.findViewById(R.id.spinner_range);
-        chart = view.findViewById(R.id.chart);
+        chart        = view.findViewById(R.id.chart);
 
         // ===== DATABASE =====
         HabitEntryDao entryDao = DatabaseClient.getInstance(requireContext()).habitEntryDao();
-        HabitDao habitDao = DatabaseClient.getInstance(requireContext()).habitDao();
-        Habit habit = habitDao.getHabitById((int) habitId);
+        HabitDao habitDao      = DatabaseClient.getInstance(requireContext()).habitDao();
+        Habit habit            = habitDao.getHabitById((int) habitId);
 
         if (habit != null) {
             titleView.setText(habit.name);
-            // OR with 0xFF000000 forces opaque alpha for legacy colors stored as 0x00FF00
             habitColor = habit.color | 0xFF000000;
+            goalView.setText(buildGoalLabel(habit));
         }
 
         // ===== LOAD ENTRIES =====
@@ -118,12 +116,10 @@ public class StatsFragment extends Fragment {
             bestView.setText("0");
             rateView.setText("0%");
         } else {
-            int currentStreak = calculateCurrentStreak(habit, allEntries);
-            int bestStreak = calculateBestStreak(habit, allEntries);
-            float score = calculateCompletionScore(habit, allEntries);
-            streakView.setText(String.valueOf(currentStreak));
-            bestView.setText(String.valueOf(bestStreak));
-            rateView.setText(String.format(Locale.US, "%.1f%%", score));
+            streakView.setText(String.valueOf(calculateCurrentStreak(habit, allEntries)));
+            bestView.setText(String.valueOf(calculateBestStreak(habit, allEntries)));
+            rateView.setText(String.format(Locale.US, "%.1f%%",
+                    calculateCompletionScore(habit, allEntries)));
         }
 
         // ===== GRANULARITY SPINNER =====
@@ -133,7 +129,7 @@ public class StatsFragment extends Fragment {
                 GRANULARITIES
         );
         rangeSpinner.setAdapter(rangeAdapter);
-        rangeSpinner.setSelection(0); // default: Day
+        rangeSpinner.setSelection(1); // default: Week
         rangeSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
@@ -142,32 +138,27 @@ public class StatsFragment extends Fragment {
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
 
-        // First chart render. The spinner listener also fires once with position 0,
-        // but doing it explicitly here keeps the order deterministic if Android skips it.
-        setupBarChart(GRAN_DAY);
+        setupBarChart(GRAN_WEEK);
 
         return view;
     }
 
-    /**
-     * Aggregates {@link #allEntries} into buckets based on {@code granularity} and renders them
-     * as a horizontally-scrollable bar chart. For boolean habits the bar height = number of
-     * "done" days in that bucket; for measurable habits it = sum of values in the bucket.
-     */
+    // =========================================================================
+    // Chart rendering
+    // =========================================================================
+
     private void setupBarChart(String granularity) {
-        // 1. Bucket entries.
         LinkedHashMap<LocalDate, Integer> buckets = aggregate(allEntries, granularity);
 
-        // 2. Build BarEntries + matching X-axis labels.
-        List<BarEntry> bars = new ArrayList<>();
-        List<String> labels = new ArrayList<>();
+        List<BarEntry> bars   = new ArrayList<>();
+        List<String>   labels = new ArrayList<>();
+
         int i = 0;
         for (Map.Entry<LocalDate, Integer> e : buckets.entrySet()) {
             bars.add(new BarEntry(i++, e.getValue()));
             labels.add(formatLabel(e.getKey(), granularity));
         }
 
-        // 3. Pick a guaranteed-visible text color for current theme.
         int nightModeFlag = getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
         int textColor = (nightModeFlag == android.content.res.Configuration.UI_MODE_NIGHT_YES)
@@ -175,7 +166,6 @@ public class StatsFragment extends Fragment {
 
         chart.setNoDataTextColor(textColor);
 
-        // 4. Dataset.
         BarDataSet dataSet = new BarDataSet(bars, "Progress");
         dataSet.setColor(habitColor);
         dataSet.setDrawValues(true);
@@ -188,7 +178,6 @@ public class StatsFragment extends Fragment {
             }
         });
 
-        // 5. Chart-wide settings (set BEFORE setData so first draw picks them up).
         chart.getDescription().setEnabled(false);
         chart.getLegend().setEnabled(false);
         chart.setDrawGridBackground(false);
@@ -196,25 +185,21 @@ public class StatsFragment extends Fragment {
         chart.setExtraTopOffset(24f);
         chart.setMaxVisibleValueCount(500);
 
-        // Horizontal scrolling, no zoom.
         chart.setDragEnabled(true);
         chart.setScaleEnabled(false);
         chart.setPinchZoom(false);
         chart.setDoubleTapToZoomEnabled(false);
 
         BarData data = new BarData(dataSet);
-        data.setBarWidth(0.7f);                  // bars take 70% of their X-unit slot
+        data.setBarWidth(0.7f);
         chart.setData(data);
 
-        // 6. Show only VISIBLE_BARS at a time; the user scrolls to see the rest.
         chart.setVisibleXRangeMaximum(VISIBLE_BARS);
         chart.setVisibleXRangeMinimum(VISIBLE_BARS);
-        // Scroll to the most recent (rightmost) bar.
         if (!bars.isEmpty()) {
             chart.moveViewToX(bars.size() - 1);
         }
 
-        // ===== X axis =====
         XAxis xAxis = chart.getXAxis();
         xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
         xAxis.setGranularity(1f);
@@ -231,27 +216,43 @@ public class StatsFragment extends Fragment {
             }
         });
 
-        // ===== Y axis =====
         YAxis leftAxis = chart.getAxisLeft();
         leftAxis.setGranularity(1f);
         leftAxis.setAxisMinimum(0f);
         leftAxis.setTextColor(textColor);
         leftAxis.setAxisLineColor(textColor);
-        leftAxis.setGridColor(Color.argb(40, Color.red(textColor), Color.green(textColor), Color.blue(textColor)));
+        leftAxis.setGridColor(Color.argb(40,
+                Color.red(textColor), Color.green(textColor), Color.blue(textColor)));
         chart.getAxisRight().setEnabled(false);
 
         chart.invalidate();
     }
 
-    /** Bucket every entry by the chosen granularity, summing values within each bucket. */
+    // =========================================================================
+    // Aggregation & label formatting
+    // =========================================================================
+
     private LinkedHashMap<LocalDate, Integer> aggregate(List<HabitEntry> entries, String gran) {
         LinkedHashMap<LocalDate, Integer> buckets = new LinkedHashMap<>();
+
+        // For Day granularity pre-fill every date in the range with 0 so days with no
+        // logged entry still appear as zero-height bars in the chart.
+        if (GRAN_DAY.equals(gran) && !entries.isEmpty()) {
+            try {
+                LocalDate first = LocalDate.parse(entries.get(0).date);
+                LocalDate today = LocalDate.now();
+                for (LocalDate d = first; !d.isAfter(today); d = d.plusDays(1)) {
+                    buckets.put(d, 0);
+                }
+            } catch (Exception ignored) {}
+        }
+
         for (HabitEntry e : entries) {
             LocalDate date;
             try {
                 date = LocalDate.parse(e.date);
             } catch (Exception ex) {
-                continue; // skip rows with bad dates rather than crashing the screen
+                continue;
             }
             LocalDate key = bucketKey(date, gran);
             Integer prev = buckets.get(key);
@@ -260,7 +261,6 @@ public class StatsFragment extends Fragment {
         return buckets;
     }
 
-    /** Maps a date to the start of its bucket (the bucket's identifying date). */
     private LocalDate bucketKey(LocalDate date, String gran) {
         switch (gran) {
             case GRAN_WEEK:  return date.with(DayOfWeek.MONDAY);
@@ -271,7 +271,6 @@ public class StatsFragment extends Fragment {
         }
     }
 
-    /** Format a bucket key for the X axis. */
     private String formatLabel(LocalDate key, String gran) {
         Locale loc = Locale.getDefault();
         switch (gran) {
@@ -283,6 +282,10 @@ public class StatsFragment extends Fragment {
         }
     }
 
+    // =========================================================================
+    // Lifecycle
+    // =========================================================================
+
     @Override
     public void onResume() {
         super.onResume();
@@ -291,10 +294,10 @@ public class StatsFragment extends Fragment {
             Habit habit = habitDao.getHabitById((int) habitId);
             if (habit != null) {
                 titleView.setText(habit.name);
+                goalView.setText(buildGoalLabel(habit));
                 int newColor = habit.color | 0xFF000000;
                 if (newColor != habitColor) {
                     habitColor = newColor;
-                    // Re-render the chart with the updated color (e.g., after edit-habit save)
                     if (rangeSpinner != null && rangeSpinner.getSelectedItem() != null) {
                         setupBarChart(rangeSpinner.getSelectedItem().toString());
                     }
@@ -302,6 +305,10 @@ public class StatsFragment extends Fragment {
             }
         }
     }
+
+    // =========================================================================
+    // Options menu / delete
+    // =========================================================================
 
     private void showOptionsMenu(View anchor) {
         PopupMenu popup = new PopupMenu(requireContext(), anchor);
@@ -325,7 +332,7 @@ public class StatsFragment extends Fragment {
                 .setTitle(R.string.delete_habit_title)
                 .setMessage(R.string.delete_habit_message)
                 .setPositiveButton(R.string.action_delete, (dialog, which) -> {
-                    HabitDao habitDao = DatabaseClient.getInstance(requireContext()).habitDao();
+                    HabitDao habitDao     = DatabaseClient.getInstance(requireContext()).habitDao();
                     HabitEntryDao entryDao = DatabaseClient.getInstance(requireContext()).habitEntryDao();
                     Habit habit = habitDao.getHabitById((int) habitId);
                     if (habit != null) {
@@ -338,6 +345,21 @@ public class StatsFragment extends Fragment {
                 .show();
     }
 
+    // =========================================================================
+    // Goal label
+    // =========================================================================
+
+    private String buildGoalLabel(Habit habit) {
+        if (habit == null) return "";
+        String unit = (habit.isMeasurable && habit.unit != null && !habit.unit.isEmpty())
+                ? " " + habit.unit : "";
+        return "Weekly goal: " + habit.frequency + unit;
+    }
+
+    // =========================================================================
+    // Score / streak calculations
+    // =========================================================================
+
     private boolean isDone(Habit habit, HabitEntry e) {
         if (habit == null || e == null) return false;
         return e.value > 0;
@@ -345,8 +367,7 @@ public class StatsFragment extends Fragment {
 
     private int calculateBestStreak(Habit habit, List<HabitEntry> entries) {
         if (entries.isEmpty()) return 0;
-        int best = 0;
-        int current = 0;
+        int best = 0, current = 0;
         LocalDate lastDate = null;
 
         for (HabitEntry e : entries) {
@@ -370,18 +391,13 @@ public class StatsFragment extends Fragment {
     private int calculateCurrentStreak(Habit habit, List<HabitEntry> entries) {
         if (entries.isEmpty()) return 0;
         Map<String, Integer> entryMap = new HashMap<>();
-        for (HabitEntry e : entries) {
-            entryMap.put(e.date, e.value);
-        }
+        for (HabitEntry e : entries) entryMap.put(e.date, e.value);
 
         int streak = 0;
         LocalDate dateToCheck = LocalDate.now();
-
-        // If today is not done, check if yesterday was done to potentially continue a streak
         if (entryMap.getOrDefault(dateToCheck.toString(), 0) <= 0) {
             dateToCheck = dateToCheck.minusDays(1);
         }
-
         while (entryMap.getOrDefault(dateToCheck.toString(), 0) > 0) {
             streak++;
             dateToCheck = dateToCheck.minusDays(1);
@@ -389,33 +405,23 @@ public class StatsFragment extends Fragment {
         return streak;
     }
 
-    /**
-     * Calculates habit score for the last 60 days (or since creation date if more recent).
-     * For measurable habits, 'frequency' is the total weekly goal (e.g. 300 pages).
-     * Score = (Actual Units Logged) / (Expected Units for the period).
-     */
     private float calculateCompletionScore(Habit habit, List<HabitEntry> entries) {
         if (habit == null || entries == null) return 0f;
 
-        LocalDate today = LocalDate.now();
+        LocalDate today        = LocalDate.now();
         LocalDate sixtyDaysAgo = today.minusDays(59);
-        LocalDate startDate = sixtyDaysAgo;
+        LocalDate startDate    = sixtyDaysAgo;
 
         if (habit.createdAt != null && !habit.createdAt.isEmpty()) {
             try {
                 LocalDate creationDate = LocalDate.parse(habit.createdAt);
-                if (creationDate.isAfter(sixtyDaysAgo)) {
-                    startDate = creationDate;
-                }
+                if (creationDate.isAfter(sixtyDaysAgo)) startDate = creationDate;
             } catch (Exception e) {}
         }
 
         long daysInWindow = ChronoUnit.DAYS.between(startDate, today) + 1;
         if (daysInWindow <= 0) daysInWindow = 1;
-
-        // Ensure we always compare against at least a full week's goal
-        // This prevents getting 100% score on Day 1 with only partial weekly progress.
-        float effectiveDaysForTarget = Math.max(7.0f, (float) daysInWindow);
+        float effectiveDays = Math.max(7.0f, (float) daysInWindow);
 
         float actualProgress = 0;
         for (HabitEntry e : entries) {
@@ -431,11 +437,8 @@ public class StatsFragment extends Fragment {
             } catch (Exception ex) {}
         }
 
-        float expectedPerDay = habit.frequency / 7.0f;
-        float totalTarget = expectedPerDay * effectiveDaysForTarget;
-
+        float totalTarget = (habit.frequency / 7.0f) * effectiveDays;
         if (totalTarget <= 0) return 0f;
-        float score = (actualProgress / totalTarget) * 100f;
-        return Math.min(score, 100f);
+        return Math.min((actualProgress / totalTarget) * 100f, 100f);
     }
 }

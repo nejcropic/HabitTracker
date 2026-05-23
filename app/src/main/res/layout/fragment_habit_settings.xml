@@ -56,6 +56,24 @@
             android:inputType="number"
             android:text="7" />
 
+        <!-- Unit — visibility toggled in HabitSettingsFragment based on habit.isMeasurable. -->
+        <TextView
+            android:id="@+id/label_unit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Unit"
+            android:textAppearance="?attr/textAppearanceTitleMedium"
+            android:layout_marginTop="24dp"
+            android:paddingBottom="8dp" />
+
+        <EditText
+            android:id="@+id/input_unit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="e.g. ml, pages, reps"
+            android:inputType="text"
+            android:maxLength="20" />
+
         <!-- Save -->
         <Button
             android:id="@+id/btn_save"
