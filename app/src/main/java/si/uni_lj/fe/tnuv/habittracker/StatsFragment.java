@@ -191,8 +191,16 @@ public class StatsFragment extends Fragment {
 
         chart.setNoDataTextColor(textColor);
 
+        // Per-bar colouring: full habit colour if the bar meets the pro-rated goal, dimmed otherwise.
+        List<Integer> barColors = new ArrayList<>();
+        int dimmed = buildDimmedColor();
+        for (int j = 0; j < bucketDates.size(); j++) {
+            float threshold = (habit != null) ? thresholdFor(granularity, bucketDates.get(j)) : 0f;
+            barColors.add(bars.get(j).getY() >= threshold ? habitColor : dimmed);
+        }
+
         BarDataSet dataSet = new BarDataSet(bars, "Progress");
-        dataSet.setColor(habitColor);
+        dataSet.setColors(barColors);
         dataSet.setDrawValues(true);
         dataSet.setValueTextColor(textColor);
         dataSet.setValueTextSize(10f);
@@ -503,6 +511,31 @@ public class StatsFragment extends Fragment {
         String unit = (habit.isMeasurable && habit.unit != null && !habit.unit.isEmpty())
                 ? " " + habit.unit : "";
         return "Weekly goal: " + habit.frequency + unit;
+    }
+
+    /**
+     * Pro-rated goal threshold for one bucket.
+     * Day  → frequency / 7   (e.g. 5/7 ≈ 0.71 — any logged day clears it)
+     * Week → frequency        (direct comparison)
+     * Month/Year → daily rate × actual days in that period
+     */
+    private float thresholdFor(String gran, LocalDate key) {
+        float dailyRate = habit.frequency / 7.0f;
+        switch (gran) {
+            case GRAN_WEEK:  return habit.frequency;
+            case GRAN_MONTH: return dailyRate * key.lengthOfMonth();
+            case GRAN_YEAR:  return dailyRate * key.lengthOfYear();
+            case GRAN_DAY:
+            default:         return dailyRate;
+        }
+    }
+
+    /** Heavily desaturated version of the habit colour used for below-goal bars. */
+    private int buildDimmedColor() {
+        float[] hsv = new float[3];
+        Color.colorToHSV(habitColor, hsv);
+        hsv[1] *= 0.25f; // drain to ~25 % saturation
+        return Color.HSVToColor(hsv);
     }
 
     // =========================================================================
