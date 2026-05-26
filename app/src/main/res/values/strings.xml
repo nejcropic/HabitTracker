@@ -1,7 +1,6 @@
 <resources>
     <string name="app_name">HabitTracker</string>
     <string name="action_settings">Settings</string>
-    <!-- Strings used for fragments for navigation -->
     <string name="first_fragment_label">First Fragment</string>
     <string name="second_fragment_label">Second Fragment</string>
     <string name="next">Next</string>
@@ -10,28 +9,27 @@
     <string name="pomodoro_pause">Pause</string>
     <string name="pomodoro_resume">Resume</string>
     <string name="pomodoro_reset">Reset</string>
-    <string name="habits_main">ALL HABITS</string>
-    <string name="stats_fragment">STATS FRAGMENT</string>
-    <string name="settings_fragment">SETTINGS FRAGMENT</string>
-
-
-    <string name="habits_screen">HABITS SCREEN</string>
+    <string name="habits_main">Habits</string>
+    <string name="stats_fragment">Stats</string>
+    <string name="settings_fragment">Settings</string>
+    <string name="habits_screen">Habits</string>
     <string name="best_streak">Best Streak</string>
     <string name="completion_rate">Habit Score</string>
     <string name="current_streak">Current Streak</string>
     <string name="habit_name">Habit name</string>
     <string name="measurable_habit">Measurable habit</string>
-    <string name="stats_title_default">Stats name</string>
-
-    <!-- Dialog button + title strings shared across fragments -->
+    <string name="stats_title_default">Stats</string>
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_delete">Delete</string>
-    <string name="add_habit_title">Add Habit</string>
+    <string name="add_habit_title">Add habit</string>
     <string name="delete_habit_title">Delete habit</string>
     <string name="delete_habit_message">This will permanently delete the habit and all of its entries.</string>
     <string name="name_cannot_be_empty">Name cannot be empty</string>
     <string name="enter_habit_name">Enter habit name</string>
-    <string name="chart_tap_hint">Tap a bar to edit that day\'s entry</string>
+    <string name="chart_tap_hint">Tap a bar to edit that day’s entry</string>
     <string name="boolean_habit_max_frequency">Maximum weekly goal for non-measurable habits is 7</string>
+    <string name="habits_nav">Habits</string>
+    <string name="pomodoro_nav">Pomodoro</string>
+    <string name="settings_nav">Settings</string>
 </resources>
