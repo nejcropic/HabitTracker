@@ -4,98 +4,121 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="20dp"
-    android:layout_marginEnd="20dp"
-    android:layout_marginTop="7dp"
-    android:layout_marginBottom="7dp"
+    android:layout_marginStart="24dp"
+    android:layout_marginTop="10dp"
+    android:layout_marginEnd="24dp"
+    android:layout_marginBottom="10dp"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
-    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-    app:cardCornerRadius="24dp"
-    app:cardElevation="2dp"
-    app:strokeColor="?attr/colorOutlineVariant"
+    app:cardBackgroundColor="#FFFFFF"
+    app:cardCornerRadius="26dp"
+    app:cardElevation="5dp"
+    app:strokeColor="#EEF0F7"
     app:strokeWidth="1dp">
 
-    <LinearLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:minHeight="86dp"
-        android:orientation="horizontal"
-        android:paddingStart="0dp"
-        android:paddingTop="14dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="14dp">
+        android:layout_height="112dp">
 
         <View
             android:id="@+id/color_bar"
-            android:layout_width="7dp"
-            android:layout_height="match_parent"
-            android:layout_marginEnd="16dp" />
+            android:layout_width="8dp"
+            android:layout_height="0dp"
+            android:background="@color/ht_success"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
-        <LinearLayout
+        <FrameLayout
+            android:id="@+id/habit_icon_bg"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_marginStart="26dp"
+            android:background="@drawable/bg_green_icon_circle"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <ImageView
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_sprout_24" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/text_habit_name"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="16dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Habit name"
+            android:textColor="@color/ht_text_light"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            app:layout_constraintBottom_toTopOf="@id/date_row"
+            app:layout_constraintEnd_toStartOf="@id/checkbox_done"
+            app:layout_constraintStart_toEndOf="@id/habit_icon_bg"
+            app:layout_constraintTop_toTopOf="@id/habit_icon_bg" />
+
+        <LinearLayout
+            android:id="@+id/date_row"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintStart_toEndOf="@id/habit_icon_bg"
+            app:layout_constraintTop_toBottomOf="@id/text_habit_name">
+
+            <ImageView
+                android:layout_width="21dp"
+                android:layout_height="21dp"
+                android:src="@drawable/ic_calendar_24"
+                app:tint="@color/ht_text_muted_light" />
 
             <TextView
-                android:id="@+id/text_habit_name"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Habit name"
-                android:textAppearance="?attr/textAppearanceTitleMedium"
-                android:textColor="?attr/colorOnSurface"
-                android:textStyle="bold" />
-
-            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:src="@drawable/ic_calendar_24"
-                    app:tint="?attr/colorOnSurfaceVariant" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="Today"
-                    android:textAppearance="?attr/textAppearanceLabelMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-            </LinearLayout>
+                android:layout_marginStart="8dp"
+                android:text="Today"
+                android:textColor="@color/ht_text_muted_light"
+                android:textSize="15sp" />
         </LinearLayout>
 
         <CheckBox
             android:id="@+id/checkbox_done"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
-            android:buttonTint="?attr/colorPrimary" />
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="26dp"
+            android:buttonTint="@color/ht_primary"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <TextView
             android:id="@+id/text_value"
             android:layout_width="wrap_content"
-            android:layout_height="42dp"
-            android:layout_marginStart="12dp"
-            android:background="@drawable/bg_value_pill"
+            android:layout_height="48dp"
+            android:layout_marginEnd="22dp"
+            android:background="@drawable/bg_value_pill_strong"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:minWidth="86dp"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:textAppearance="?attr/textAppearanceLabelLarge"
-            android:textColor="?attr/colorPrimary"
+            android:minWidth="112dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:textColor="@color/ht_primary"
+            android:textSize="16sp"
             android:textStyle="bold"
-            android:visibility="gone" />
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
-    </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 </com.google.android.material.card.MaterialCardView>
