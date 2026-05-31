@@ -1,6 +1,7 @@
 package si.uni_lj.fe.tnuv.habittracker;
 
 
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 
@@ -23,6 +24,9 @@ import si.uni_lj.fe.tnuv.habittracker.data.local.entity.HabitEntry;
 import si.uni_lj.fe.tnuv.habittracker.databinding.ActivityMainBinding;
 
 public class MainActivity extends AppCompatActivity {
+
+    /** Set by NotificationHelper when launching from a pomodoro notification. */
+    public static final String EXTRA_OPEN_POMODORO = "open_pomodoro";
 
     private ActivityMainBinding binding;
     private BottomNavigationView bottomNav;
@@ -76,9 +80,17 @@ public class MainActivity extends AppCompatActivity {
 
         bottomNav = findViewById(R.id.bottom_nav);
 
-        // Default screen — only on first create; recreation restores the previous fragment
+        // Default screen — only on first create; recreation restores the previous fragment.
+        // If launched from a pomodoro notification, jump straight to the Pomodoro tab instead.
         if (savedInstanceState == null) {
-            loadFragment(new HabitsFragment());
+            boolean openPomodoro = getIntent() != null
+                    && getIntent().getBooleanExtra(EXTRA_OPEN_POMODORO, false);
+            if (openPomodoro) {
+                loadFragment(new PomodoroFragment());
+                bottomNav.setSelectedItemId(R.id.nav_pomodoro);
+            } else {
+                loadFragment(new HabitsFragment());
+            }
         }
 
         bottomNav.setOnItemSelectedListener(item -> {
@@ -125,6 +137,17 @@ public class MainActivity extends AppCompatActivity {
             return true;
         }
         return false;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        // Activity was already alive when the user tapped the notification — switch tabs now.
+        if (intent != null && intent.getBooleanExtra(EXTRA_OPEN_POMODORO, false)) {
+            loadFragment(new PomodoroFragment());
+            bottomNav.setSelectedItemId(R.id.nav_pomodoro);
+        }
     }
 
     @Override

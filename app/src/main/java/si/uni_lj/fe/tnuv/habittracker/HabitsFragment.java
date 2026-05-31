@@ -6,7 +6,8 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.widget.EditText;
 import android.widget.CheckBox;
 import android.widget.TextView;
@@ -107,17 +108,18 @@ public class HabitsFragment extends Fragment {
         EditText inputName = dialogView.findViewById(R.id.input_name);
         CheckBox checkboxMeasurable = dialogView.findViewById(R.id.checkbox_measurable);
         EditText inputFrequency = dialogView.findViewById(R.id.input_frequency);
+        View unitLayout = dialogView.findViewById(R.id.layout_unit);
         EditText inputUnit = dialogView.findViewById(R.id.input_unit);
         android.widget.GridLayout colorGrid = dialogView.findViewById(R.id.color_grid);
 
         // Show/hide the unit field based on the measurable checkbox.
         checkboxMeasurable.setOnCheckedChangeListener((buttonView, isChecked) ->
-                inputUnit.setVisibility(isChecked ? View.VISIBLE : View.GONE));
+                unitLayout.setVisibility(isChecked ? View.VISIBLE : View.GONE));
 
         // Default to the same green that habits used to be hard-coded to.
         ColorPickerHelper colorPicker = new ColorPickerHelper(colorGrid, 0xFF66BB6A);
 
-        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.add_habit_title)
                 .setView(dialogView)
                 .setPositiveButton(R.string.action_save, null) // overridden below to block dismiss on error

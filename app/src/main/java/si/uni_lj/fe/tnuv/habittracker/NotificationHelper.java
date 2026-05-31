@@ -4,7 +4,9 @@ import android.Manifest;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
@@ -58,11 +60,20 @@ public class NotificationHelper {
         String text = PomodoroEngine.PHASE_WORK.equals(nextPhase)
                 ? "Time to focus." : "Time for a break.";
 
+        // Tap-to-open: launches MainActivity and signals it should land on the Pomodoro tab.
+        Intent openApp = new Intent(ctx, MainActivity.class);
+        openApp.putExtra(MainActivity.EXTRA_OPEN_POMODORO, true);
+        openApp.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent contentIntent = PendingIntent.getActivity(
+                ctx, 0, openApp,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
         Notification n = new NotificationCompat.Builder(ctx, CHANNEL_ID)
                 .setSmallIcon(R.drawable.hourglass_top_24px)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setContentIntent(contentIntent)
                 .setAutoCancel(true)
                 .build();
 

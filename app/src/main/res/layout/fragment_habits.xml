@@ -3,154 +3,59 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_screen_gradient">
+    android:layout_height="match_parent">
 
     <TextView
         android:id="@+id/habits_main"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="24dp"
-        android:layout_marginTop="26dp"
-        android:layout_marginEnd="80dp"
-        android:fontFamily="sans"
+        android:layout_marginTop="52dp"
+        android:layout_marginEnd="24dp"
         android:text="Habits"
-        android:textColor="@color/ht_text_light"
-        android:textSize="28sp"
+        android:textAppearance="?attr/textAppearanceHeadlineLarge"
+        android:textColor="?attr/colorOnSurface"
         android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
-
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/stats_button"
-        android:layout_width="46dp"
-        android:layout_height="46dp"
-        android:layout_marginTop="32dp"
-        android:layout_marginEnd="24dp"
-        app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-        app:cardCornerRadius="14dp"
-        app:cardElevation="0dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:strokeColor="?attr/colorOutlineVariant"
-        app:strokeWidth="1dp">
-
-        <ImageView
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:layout_gravity="center"
-            android:src="@drawable/ic_bar_chart_24"
-            app:tint="?attr/colorOnSurfaceVariant" />
-    </com.google.android.material.card.MaterialCardView>
 
     <TextView
         android:id="@+id/habits_subtitle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="24dp"
-        android:layout_marginTop="3dp"
+        android:layout_marginTop="4dp"
         android:layout_marginEnd="24dp"
         android:text="Build your streak, one day at a time"
-        android:textColor="@color/ht_text_muted_light"
-        android:textSize="14sp"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/habits_main" />
 
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/header_row"
-        android:layout_width="0dp"
-        android:layout_height="82dp"
-        android:layout_marginStart="20dp"
+    <TextView
+        android:id="@+id/text_today_section"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
-        android:layout_marginEnd="20dp"
-        app:cardBackgroundColor="@android:color/transparent"
-        app:cardCornerRadius="20dp"
-        app:cardElevation="0dp"
+        android:layout_marginEnd="38dp"
+        android:text="Today"
+        android:textAppearance="?attr/textAppearanceLabelMedium"
+        android:textColor="?attr/colorOnSurfaceVariant"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/habits_subtitle"
-        app:strokeWidth="0dp">
-
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/bg_overview_gradient"
-            android:paddingStart="16dp"
-            android:paddingEnd="14dp">
-
-            <FrameLayout
-                android:id="@+id/overview_icon_bg"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:background="@drawable/bg_purple_icon_circle"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent">
-
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/ic_calendar_24"
-                    app:tint="@color/ht_primary" />
-            </FrameLayout>
-
-            <TextView
-                android:id="@+id/overview_title"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:text="Daily overview"
-                android:textColor="@color/ht_text_light"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                app:layout_constraintBottom_toTopOf="@id/overview_subtitle"
-                app:layout_constraintEnd_toStartOf="@id/today_chip"
-                app:layout_constraintStart_toEndOf="@id/overview_icon_bg"
-                app:layout_constraintTop_toTopOf="@id/overview_icon_bg"
-                app:layout_constraintVertical_chainStyle="packed" />
-
-            <TextView
-                android:id="@+id/overview_subtitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginTop="2dp"
-                android:text="Track your habits for today"
-                android:textColor="@color/ht_text_muted_light"
-                android:textSize="12sp"
-                app:layout_constraintEnd_toStartOf="@id/today_chip"
-                app:layout_constraintStart_toEndOf="@id/overview_icon_bg"
-                app:layout_constraintTop_toBottomOf="@id/overview_title" />
-
-            <TextView
-                android:id="@+id/today_chip"
-                android:layout_width="76dp"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_mint_pill"
-                android:gravity="center"
-                android:text="Today"
-                android:textColor="#124331"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-        </androidx.constraintlayout.widget.ConstraintLayout>
-    </com.google.android.material.card.MaterialCardView>
+        app:layout_constraintTop_toBottomOf="@id/habits_subtitle" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler_habits"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingTop="18dp"
+        android:paddingTop="10dp"
         android:paddingBottom="126dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/header_row" />
+        app:layout_constraintTop_toBottomOf="@id/text_today_section" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

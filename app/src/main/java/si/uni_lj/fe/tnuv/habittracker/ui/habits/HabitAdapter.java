@@ -1,7 +1,7 @@
 package si.uni_lj.fe.tnuv.habittracker.ui.habits;
 import si.uni_lj.fe.tnuv.habittracker.ui.habits.HabitWithEntry;
 
-import android.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.Context;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -164,7 +164,7 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
         editCurrent.addTextChangedListener(watcher);
         editDelta.addTextChangedListener(watcher);
 
-        new AlertDialog.Builder(ctx)
+        new MaterialAlertDialogBuilder(ctx)
                 .setTitle(habit.name)
                 .setView(dialogView)
                 .setPositiveButton(R.string.action_save, (dialog, which) -> {

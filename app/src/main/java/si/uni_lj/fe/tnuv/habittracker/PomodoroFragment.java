@@ -1,7 +1,7 @@
 package si.uni_lj.fe.tnuv.habittracker;
 
 import android.Manifest;
-import android.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -76,6 +76,15 @@ public class PomodoroFragment extends Fragment implements PomodoroEngine.Listene
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        // Hide the add-habit FAB — it belongs only to the Habits screen.
+        // We do this here (not just in loadFragment) because HabitsFragment.onResume
+        // can fire during back-stack unwinding and re-show the FAB before we get here.
+        requireActivity().findViewById(R.id.fab).setVisibility(View.GONE);
+    }
+
+    @Override
     public void onStart() {
         super.onStart();
         engine.addListener(this);
@@ -130,7 +139,7 @@ public class PomodoroFragment extends Fragment implements PomodoroEngine.Listene
         inputRest.setText(String.valueOf(
                 prefs.getInt(AppPrefs.POMODORO_REST_MINUTES, AppPrefs.DEFAULT_REST_MINUTES)));
 
-        new AlertDialog.Builder(requireContext())
+        new MaterialAlertDialogBuilder(requireContext())
                 .setTitle("Timer Settings")
                 .setView(dialogView)
                 .setPositiveButton(R.string.action_save, (dialog, which) -> {

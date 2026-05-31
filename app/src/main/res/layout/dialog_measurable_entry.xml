@@ -19,12 +19,12 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="Current"
             app:boxBackgroundMode="outline"
             app:boxCornerRadiusBottomEnd="18dp"
             app:boxCornerRadiusBottomStart="18dp"
             app:boxCornerRadiusTopEnd="18dp"
-            app:boxCornerRadiusTopStart="18dp">
+            app:boxCornerRadiusTopStart="18dp"
+            app:hintEnabled="false">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/edit_current_value"
@@ -52,7 +52,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="18dp"
-        android:text="Add extra amount"
+        android:text="Add to current"
         android:textAppearance="?attr/textAppearanceTitleSmall"
         android:textColor="?attr/colorOnSurface"
         android:textStyle="bold" />
@@ -67,10 +67,9 @@
         <TextView
             android:layout_width="44dp"
             android:layout_height="44dp"
-            android:background="@drawable/bg_stat_icon"
             android:gravity="center"
             android:text="+"
-            android:textColor="?attr/colorOnPrimaryContainer"
+            android:textColor="?attr/colorPrimary"
             android:textSize="28sp"
             android:textStyle="bold" />
 
@@ -79,12 +78,12 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:hint="Delta"
             app:boxBackgroundMode="outline"
             app:boxCornerRadiusBottomEnd="18dp"
             app:boxCornerRadiusBottomStart="18dp"
             app:boxCornerRadiusTopEnd="18dp"
-            app:boxCornerRadiusTopStart="18dp">
+            app:boxCornerRadiusTopStart="18dp"
+            app:hintEnabled="false">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/edit_delta"

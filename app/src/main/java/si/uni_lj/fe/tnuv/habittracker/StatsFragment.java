@@ -1,6 +1,6 @@
 package si.uni_lj.fe.tnuv.habittracker;
 
-import android.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.text.Editable;
@@ -281,7 +281,7 @@ public class StatsFragment extends Fragment {
     private void showBooleanEditDialog(LocalDate date, HabitEntry existing, String dateLabel) {
         boolean currentlyDone = existing != null && existing.value > 0;
 
-        new AlertDialog.Builder(requireContext())
+        new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(dateLabel)
                 .setMessage(currentlyDone ? "Currently: Done" : "Currently: Not done")
                 .setPositiveButton("Done",    (d, w) -> saveEntry(date, 1))
@@ -329,7 +329,7 @@ public class StatsFragment extends Fragment {
         editCurrent.addTextChangedListener(watcher);
         editDelta.addTextChangedListener(watcher);
 
-        new AlertDialog.Builder(requireContext())
+        new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(dateLabel)
                 .setView(dialogView)
                 .setPositiveButton(R.string.action_save, (dialog, which) -> {
@@ -487,7 +487,7 @@ public class StatsFragment extends Fragment {
     }
 
     private void confirmDelete() {
-        new AlertDialog.Builder(requireContext())
+        new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.delete_habit_title)
                 .setMessage(R.string.delete_habit_message)
                 .setPositiveButton(R.string.action_delete, (dialog, which) -> {

@@ -49,7 +49,7 @@ public class HabitSettingsFragment extends Fragment {
         EditText inputName = view.findViewById(R.id.input_name);
         GridLayout colorGrid = view.findViewById(R.id.color_grid);
         EditText inputFrequency = view.findViewById(R.id.input_frequency);
-        TextView labelUnit = view.findViewById(R.id.label_unit);
+        View labelUnit = view.findViewById(R.id.label_unit);   // TextInputLayout wrapper
         EditText inputUnit = view.findViewById(R.id.input_unit);
         Button saveBtn = view.findViewById(R.id.btn_save);
 
@@ -73,11 +73,9 @@ public class HabitSettingsFragment extends Fragment {
         // ===== Unit (measurable habits only) =====
         if (habit.isMeasurable) {
             labelUnit.setVisibility(View.VISIBLE);
-            inputUnit.setVisibility(View.VISIBLE);
             inputUnit.setText(habit.unit == null ? "" : habit.unit);
         } else {
             labelUnit.setVisibility(View.GONE);
-            inputUnit.setVisibility(View.GONE);
         }
 
         // ===== Save =====

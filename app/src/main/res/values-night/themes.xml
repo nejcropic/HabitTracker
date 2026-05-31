@@ -44,10 +44,10 @@
     </style>
 
     <style name="Widget.HabitTracker.BottomNavigation.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:width">76dp</item>
-        <item name="android:height">42dp</item>
+        <item name="android:width">64dp</item>
+        <item name="android:height">32dp</item>
         <item name="marginHorizontal">4dp</item>
-        <item name="android:color">#EEE5FF</item>
+        <item name="android:color">#3F2E78</item>
     </style>
 
     <style name="TextAppearance.HabitTracker.Nav" parent="TextAppearance.Material3.LabelSmall">
