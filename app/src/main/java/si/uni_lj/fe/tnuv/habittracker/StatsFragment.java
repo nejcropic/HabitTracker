@@ -17,6 +17,7 @@ import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
 
 import com.github.mikephil.charting.charts.BarChart;
 import com.github.mikephil.charting.components.XAxis;
@@ -71,6 +72,7 @@ public class StatsFragment extends Fragment {
     private TextView rateView;
     private TextView chartHintView;
     private HabitEntryDao entryDao;
+    private HabitDao habitDao;
     private int habitColor = 0xFF66BB6A;
 
     public StatsFragment() {}
@@ -110,21 +112,7 @@ public class StatsFragment extends Fragment {
 
         // ===== DATABASE =====
         entryDao = DatabaseClient.getInstance(requireContext()).habitEntryDao();
-        HabitDao habitDao = DatabaseClient.getInstance(requireContext()).habitDao();
-        habit = habitDao.getHabitById((int) habitId);
-
-        if (habit != null) {
-            titleView.setText(habit.name);
-            habitColor = habit.color | 0xFF000000;
-            goalView.setText(buildGoalLabel(habit));
-        }
-
-        // ===== LOAD ENTRIES =====
-        allEntries = entryDao.getEntriesForHabit((int) habitId);
-        allEntries.sort((a, b) -> a.date.compareTo(b.date));
-
-        // ===== STATS =====
-        refreshStatCards();
+        habitDao = DatabaseClient.getInstance(requireContext()).habitDao();
 
         // ===== CHART TAP — edit a day's entry by tapping its bar (Day view only) =====
         chart.setOnChartValueSelectedListener(new OnChartValueSelectedListener() {
@@ -155,9 +143,40 @@ public class StatsFragment extends Fragment {
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
 
-        setupBarChart(GRAN_WEEK);
+        // Load habit + entries off the main thread; the views above fill in once ready.
+        loadHabitData();
 
         return view;
+    }
+
+    // =========================================================================
+    // Data loading
+    // =========================================================================
+
+    /** Loads the habit and its entries on the background thread, then refreshes the UI. */
+    private void loadHabitData() {
+        DatabaseClient.databaseExecutor.execute(() -> {
+            Habit loaded = habitDao.getHabitById((int) habitId);
+            List<HabitEntry> entries = entryDao.getEntriesForHabit((int) habitId);
+            entries.sort((a, b) -> a.date.compareTo(b.date));
+
+            FragmentActivity act = getActivity();
+            if (act == null) return;
+            act.runOnUiThread(() -> {
+                if (!isAdded()) return;
+                habit = loaded;
+                allEntries = entries;
+                if (habit != null) {
+                    titleView.setText(habit.name);
+                    habitColor = habit.color | 0xFF000000;
+                    goalView.setText(buildGoalLabel(habit));
+                }
+                refreshStatCards();
+                String gran = (rangeSpinner != null && rangeSpinner.getSelectedItem() != null)
+                        ? rangeSpinner.getSelectedItem().toString() : GRAN_WEEK;
+                setupBarChart(gran);
+            });
+        });
     }
 
     // =========================================================================
@@ -267,15 +286,21 @@ public class StatsFragment extends Fragment {
 
     private void showEditEntryDialog(LocalDate date) {
         if (habit == null) return;
-        HabitEntry existing = entryDao.getEntryForDate((int) habitId, date.toString());
-        String dateLabel = date.format(
-                DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()));
-
-        if (habit.isMeasurable) {
-            showMeasurableEditDialog(date, existing, dateLabel);
-        } else {
-            showBooleanEditDialog(date, existing, dateLabel);
-        }
+        DatabaseClient.databaseExecutor.execute(() -> {
+            HabitEntry existing = entryDao.getEntryForDate((int) habitId, date.toString());
+            FragmentActivity act = getActivity();
+            if (act == null) return;
+            act.runOnUiThread(() -> {
+                if (!isAdded() || habit == null) return;
+                String dateLabel = date.format(
+                        DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()));
+                if (habit.isMeasurable) {
+                    showMeasurableEditDialog(date, existing, dateLabel);
+                } else {
+                    showBooleanEditDialog(date, existing, dateLabel);
+                }
+            });
+        });
     }
 
     private void showBooleanEditDialog(LocalDate date, HabitEntry existing, String dateLabel) {
@@ -343,24 +368,33 @@ public class StatsFragment extends Fragment {
 
     private void saveEntry(LocalDate date, int value) {
         String dateStr = date.toString();
-        HabitEntry entry = entryDao.getEntryForDate((int) habitId, dateStr);
-        if (entry == null) {
-            entry = new HabitEntry();
-            entry.habitId = (int) habitId;
-            entry.date    = dateStr;
-            entry.value   = value;
-            entryDao.insert(entry);
-        } else {
-            entry.value = value;
-            entryDao.update(entry);
-        }
-        // Reload and refresh everything so the chart and stats reflect the edit immediately.
-        allEntries = entryDao.getEntriesForHabit((int) habitId);
-        allEntries.sort((a, b) -> a.date.compareTo(b.date));
-        refreshStatCards();
-        if (rangeSpinner != null && rangeSpinner.getSelectedItem() != null) {
-            setupBarChart(rangeSpinner.getSelectedItem().toString());
-        }
+        DatabaseClient.databaseExecutor.execute(() -> {
+            HabitEntry entry = entryDao.getEntryForDate((int) habitId, dateStr);
+            if (entry == null) {
+                entry = new HabitEntry();
+                entry.habitId = (int) habitId;
+                entry.date    = dateStr;
+                entry.value   = value;
+                entryDao.insert(entry);
+            } else {
+                entry.value = value;
+                entryDao.update(entry);
+            }
+            // Reload so the chart and stats reflect the edit.
+            List<HabitEntry> reloaded = entryDao.getEntriesForHabit((int) habitId);
+            reloaded.sort((a, b) -> a.date.compareTo(b.date));
+
+            FragmentActivity act = getActivity();
+            if (act == null) return;
+            act.runOnUiThread(() -> {
+                if (!isAdded()) return;
+                allEntries = reloaded;
+                refreshStatCards();
+                if (rangeSpinner != null && rangeSpinner.getSelectedItem() != null) {
+                    setupBarChart(rangeSpinner.getSelectedItem().toString());
+                }
+            });
+        });
     }
 
     private static int parseOrZero(String s) {
@@ -448,10 +482,15 @@ public class StatsFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        if (titleView != null && habitId != 0) {
-            HabitDao habitDao = DatabaseClient.getInstance(requireContext()).habitDao();
-            habit = habitDao.getHabitById((int) habitId);
-            if (habit != null) {
+        if (titleView == null || habitId == 0 || habitDao == null) return;
+        // Re-read the habit in case it was edited (name/goal/colour) in HabitSettings.
+        DatabaseClient.databaseExecutor.execute(() -> {
+            Habit loaded = habitDao.getHabitById((int) habitId);
+            FragmentActivity act = getActivity();
+            if (act == null) return;
+            act.runOnUiThread(() -> {
+                if (!isAdded() || loaded == null) return;
+                habit = loaded;
                 titleView.setText(habit.name);
                 goalView.setText(buildGoalLabel(habit));
                 int newColor = habit.color | 0xFF000000;
@@ -461,8 +500,8 @@ public class StatsFragment extends Fragment {
                         setupBarChart(rangeSpinner.getSelectedItem().toString());
                     }
                 }
-            }
-        }
+            });
+        });
     }
 
     // =========================================================================
@@ -491,12 +530,21 @@ public class StatsFragment extends Fragment {
                 .setTitle(R.string.delete_habit_title)
                 .setMessage(R.string.delete_habit_message)
                 .setPositiveButton(R.string.action_delete, (dialog, which) -> {
-                    HabitDao habitDao = DatabaseClient.getInstance(requireContext()).habitDao();
-                    if (habit != null) {
-                        entryDao.deleteForHabit((int) habitId);
-                        habitDao.delete(habit);
+                    if (habit == null) {
+                        ((MainActivity) requireActivity()).goToHabitsList();
+                        return;
                     }
-                    ((MainActivity) requireActivity()).goToHabitsList();
+                    final Habit toDelete = habit;
+                    DatabaseClient.databaseExecutor.execute(() -> {
+                        entryDao.deleteForHabit((int) habitId);
+                        habitDao.delete(toDelete);
+                        FragmentActivity act = getActivity();
+                        if (act == null) return;
+                        act.runOnUiThread(() -> {
+                            if (!isAdded()) return;
+                            ((MainActivity) requireActivity()).goToHabitsList();
+                        });
+                    });
                 })
                 .setNegativeButton(R.string.action_cancel, null)
                 .show();

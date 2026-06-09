@@ -10,17 +10,7 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
-import java.time.LocalDate;
-import java.util.Random;
-
-import si.uni_lj.fe.tnuv.habittracker.data.local.dao.HabitDao;
-import si.uni_lj.fe.tnuv.habittracker.data.local.dao.HabitEntryDao;
-import si.uni_lj.fe.tnuv.habittracker.data.local.db.AppDatabase;
-import si.uni_lj.fe.tnuv.habittracker.data.local.db.DatabaseClient;
-import si.uni_lj.fe.tnuv.habittracker.data.local.entity.Habit;
-import si.uni_lj.fe.tnuv.habittracker.data.local.entity.HabitEntry;
 import si.uni_lj.fe.tnuv.habittracker.databinding.ActivityMainBinding;
 
 public class MainActivity extends AppCompatActivity {
@@ -44,33 +34,6 @@ public class MainActivity extends AppCompatActivity {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
         } else {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-        }
-
-        // Only seed test data on first launch, not on config-change recreation
-        if (savedInstanceState == null) {
-            AppDatabase db = DatabaseClient.getInstance(this);
-            db.clearAllTables();
-
-            HabitDao habitDao = db.habitDao();
-
-            // Backdate the demo habits' createdAt so the score window includes the seeded
-            // history. Without this, createdAt defaults to today and the score only considers
-            // today's single entry — yielding ~14% for the Testing Habit.
-            String seededCreationDate = LocalDate.now().minusDays(89).toString();
-
-            Habit h = new Habit("Testing Habit", true, false, 0, 7, 0xFF66BB6A);
-            h.createdAt = seededCreationDate;
-            long habitId = habitDao.insert(h);
-
-            seedTestData((int) habitId);
-
-            Habit measurableHabit =
-                    new Habit("Water Intake", true, true, 3000, 7, 0xFF42A5F5);
-            measurableHabit.createdAt = seededCreationDate;
-            measurableHabit.unit = "ml";
-            long measurableHabitId = habitDao.insert(measurableHabit);
-
-            seedMeasurableTestData((int) measurableHabitId);
         }
 
         // ViewBinding setup
@@ -109,11 +72,6 @@ public class MainActivity extends AppCompatActivity {
             }
 
             return loadFragment(selectedFragment);
-        });
-
-        // Optional: FAB action
-        binding.fab.setOnClickListener(view -> {
-            // TODO: add new habit
         });
     }
 
@@ -201,36 +159,5 @@ public class MainActivity extends AppCompatActivity {
 
         // Stats screen has no FAB
         binding.fab.setVisibility(android.view.View.GONE);
-    }
-
-    // Seeds ~90 days of "done / not done" entries ending today, biased toward done (~80%).
-    private void seedTestData(int habitId) {
-        HabitEntryDao dao = DatabaseClient.getInstance(this).habitEntryDao();
-        LocalDate today = LocalDate.now();
-        Random rng = new Random(habitId); // stable seed so the demo looks the same each launch
-
-        for (int daysAgo = 89; daysAgo >= 0; daysAgo--) {
-            HabitEntry entry = new HabitEntry();
-            entry.habitId = habitId;
-            entry.date = today.minusDays(daysAgo).toString();
-            entry.value = rng.nextFloat() < 0.8f ? 1 : 0;
-            dao.insert(entry);
-        }
-    }
-
-    // Seeds ~90 days of numeric entries for a measurable habit (e.g. "Water Intake" ml).
-    private void seedMeasurableTestData(int habitId) {
-        HabitEntryDao dao = DatabaseClient.getInstance(this).habitEntryDao();
-        LocalDate today = LocalDate.now();
-        Random rng = new Random(habitId + 1);
-
-        for (int daysAgo = 89; daysAgo >= 0; daysAgo--) {
-            HabitEntry entry = new HabitEntry();
-            entry.habitId = habitId;
-            entry.date = today.minusDays(daysAgo).toString();
-            // Random value in [1000, 3500] — realistic ml/day range
-            entry.value = 1000 + rng.nextInt(2501);
-            dao.insert(entry);
-        }
     }
 }

@@ -11,6 +11,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
 
 import si.uni_lj.fe.tnuv.habittracker.data.local.dao.HabitDao;
 import si.uni_lj.fe.tnuv.habittracker.data.local.db.DatabaseClient;
@@ -22,6 +23,7 @@ public class HabitSettingsFragment extends Fragment {
 
     private long habitId;
     private HabitDao habitDao;
+    private Habit habit;
 
     public HabitSettingsFragment() {}
 
@@ -54,63 +56,74 @@ public class HabitSettingsFragment extends Fragment {
         Button saveBtn = view.findViewById(R.id.btn_save);
 
         habitDao = DatabaseClient.getInstance(requireContext()).habitDao();
-        Habit habit = habitDao.getHabitById((int) habitId);
 
-        if (habit == null) {
-            getParentFragmentManager().popBackStack();
-            return view;
-        }
+        // Load the habit off the main thread, then populate the form once it returns.
+        DatabaseClient.databaseExecutor.execute(() -> {
+            Habit loaded = habitDao.getHabitById((int) habitId);
+            FragmentActivity act = getActivity();
+            if (act == null) return;
+            act.runOnUiThread(() -> {
+                if (!isAdded()) return;
+                if (loaded == null) {
+                    getParentFragmentManager().popBackStack();
+                    return;
+                }
+                habit = loaded;
 
-        // ===== Name =====
-        inputName.setText(habit.name);
+                // ===== Name =====
+                inputName.setText(habit.name);
 
-        // ===== Color =====
-        ColorPickerHelper colorPicker = new ColorPickerHelper(colorGrid, habit.color);
+                // ===== Color =====
+                ColorPickerHelper colorPicker = new ColorPickerHelper(colorGrid, habit.color);
 
-        // ===== Frequency (Goal per 7 days) =====
-        inputFrequency.setText(String.valueOf(habit.frequency));
+                // ===== Frequency (Goal per 7 days) =====
+                inputFrequency.setText(String.valueOf(habit.frequency));
 
-        // ===== Unit (measurable habits only) =====
-        if (habit.isMeasurable) {
-            labelUnit.setVisibility(View.VISIBLE);
-            inputUnit.setText(habit.unit == null ? "" : habit.unit);
-        } else {
-            labelUnit.setVisibility(View.GONE);
-        }
+                // ===== Unit (measurable habits only) =====
+                if (habit.isMeasurable) {
+                    labelUnit.setVisibility(View.VISIBLE);
+                    inputUnit.setText(habit.unit == null ? "" : habit.unit);
+                } else {
+                    labelUnit.setVisibility(View.GONE);
+                }
 
-        // ===== Save =====
-        saveBtn.setOnClickListener(v -> {
-            String newName = inputName.getText().toString().trim();
-            if (newName.isEmpty()) {
-                inputName.setError(getString(R.string.name_cannot_be_empty));
-                return;
-            }
+                // ===== Save =====
+                saveBtn.setOnClickListener(v -> {
+                    String newName = inputName.getText().toString().trim();
+                    if (newName.isEmpty()) {
+                        inputName.setError(getString(R.string.name_cannot_be_empty));
+                        return;
+                    }
 
-            int newFrequency = 7;
-            try {
-                newFrequency = Integer.parseInt(inputFrequency.getText().toString());
-                if (newFrequency < 1) newFrequency = 1;
-            } catch (NumberFormatException e) {
-                // Keep default or show error
-            }
-            // Boolean habits can be done at most once per day, so cap at 7 / 7 days
-            if (!habit.isMeasurable && newFrequency > 7) {
-                newFrequency = 7;
-                Toast.makeText(requireContext(),
-                        R.string.boolean_habit_max_frequency,
-                        Toast.LENGTH_SHORT).show();
-            }
+                    int newFrequency = 7;
+                    try {
+                        newFrequency = Integer.parseInt(inputFrequency.getText().toString());
+                        if (newFrequency < 1) newFrequency = 1;
+                    } catch (NumberFormatException e) {
+                        // Keep default or show error
+                    }
+                    // Boolean habits can be done at most once per day, so cap at 7 / 7 days
+                    if (!habit.isMeasurable && newFrequency > 7) {
+                        newFrequency = 7;
+                        Toast.makeText(requireContext(),
+                                R.string.boolean_habit_max_frequency,
+                                Toast.LENGTH_SHORT).show();
+                    }
 
-            habit.name = newName;
-            habit.color = colorPicker.getSelectedColor();
-            habit.frequency = newFrequency;
-            if (habit.isMeasurable) {
-                String unit = inputUnit.getText().toString().trim();
-                habit.unit = unit.isEmpty() ? null : unit;
-            }
-            habitDao.update(habit);
+                    habit.name = newName;
+                    habit.color = colorPicker.getSelectedColor();
+                    habit.frequency = newFrequency;
+                    if (habit.isMeasurable) {
+                        String unit = inputUnit.getText().toString().trim();
+                        habit.unit = unit.isEmpty() ? null : unit;
+                    }
 
-            getParentFragmentManager().popBackStack();
+                    final Habit toSave = habit;
+                    DatabaseClient.databaseExecutor.execute(() -> habitDao.update(toSave));
+
+                    getParentFragmentManager().popBackStack();
+                });
+            });
         });
 
         return view;

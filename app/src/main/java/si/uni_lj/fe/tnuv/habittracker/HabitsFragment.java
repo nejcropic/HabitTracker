@@ -15,6 +15,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -53,24 +54,17 @@ public class HabitsFragment extends Fragment {
         habitDao = DatabaseClient.getInstance(requireContext()).habitDao();
         entryDao = DatabaseClient.getInstance(requireContext()).habitEntryDao();
 
-        List<Habit> habits = habitDao.getAllHabits();
-
-        if (habits.isEmpty()) {
-            Habit defaultHabit = new Habit("Test Habit", true, false, 0, 7, 0xFF66BB6A);
-            defaultHabit.sequence = 0;
-            habitDao.insert(defaultHabit);
-            habits = habitDao.getAllHabits();
-        }
-
-        List<HabitWithEntry> list = buildList(habits);
-
-        adapter = new HabitAdapter(list, entryDao, habitDao, habit ->
+        adapter = new HabitAdapter(new ArrayList<>(), entryDao, habitDao, habit ->
                 ((MainActivity) requireActivity()).openStatsFragment(habit.habit.id));
 
         recyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         recyclerView.setAdapter(adapter);
 
         attachDragHelper();
+
+        // Load habits off the main thread; the adapter starts empty and is filled
+        // in once the query returns.
+        refreshHabits();
 
         return view;
     }
@@ -166,16 +160,20 @@ public class HabitsFragment extends Fragment {
                     habit.unit = unit.isEmpty() ? null : unit;
                 }
 
-                if (addToTop) {
-                    Integer min = habitDao.getMinSequence();
-                    habit.sequence = (min != null) ? min - 1 : 0;
-                } else {
-                    Integer max = habitDao.getMaxSequence();
-                    habit.sequence = (max != null) ? max + 1 : 0;
-                }
+                // Compute the new habit's sequence and insert it off the main thread,
+                // then reload the list.
+                DatabaseClient.databaseExecutor.execute(() -> {
+                    if (addToTop) {
+                        Integer min = habitDao.getMinSequence();
+                        habit.sequence = (min != null) ? min - 1 : 0;
+                    } else {
+                        Integer max = habitDao.getMaxSequence();
+                        habit.sequence = (max != null) ? max + 1 : 0;
+                    }
+                    habitDao.insert(habit);
+                    refreshHabits();
+                });
 
-                habitDao.insert(habit);
-                refreshHabits();
                 dialog.dismiss();
             });
         });
@@ -184,9 +182,17 @@ public class HabitsFragment extends Fragment {
     }
 
     private void refreshHabits() {
-        List<Habit> habits = habitDao.getAllHabits();
-        List<HabitWithEntry> list = buildList(habits);
-        adapter.updateItems(list);
+        DatabaseClient.databaseExecutor.execute(() -> {
+            List<Habit> habits = habitDao.getAllHabits();
+            List<HabitWithEntry> list = buildList(habits);
+
+            FragmentActivity act = getActivity();
+            if (act == null) return;
+            act.runOnUiThread(() -> {
+                if (!isAdded() || adapter == null) return;
+                adapter.updateItems(list);
+            });
+        });
     }
 
     private List<HabitWithEntry> buildList(List<Habit> habits) {

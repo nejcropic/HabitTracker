@@ -3,6 +3,8 @@ import si.uni_lj.fe.tnuv.habittracker.ui.habits.HabitWithEntry;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
@@ -16,6 +18,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -23,6 +26,7 @@ import java.util.Locale;
 import si.uni_lj.fe.tnuv.habittracker.R;
 import si.uni_lj.fe.tnuv.habittracker.data.local.dao.HabitDao;
 import si.uni_lj.fe.tnuv.habittracker.data.local.dao.HabitEntryDao;
+import si.uni_lj.fe.tnuv.habittracker.data.local.db.DatabaseClient;
 import si.uni_lj.fe.tnuv.habittracker.data.local.entity.Habit;
 import si.uni_lj.fe.tnuv.habittracker.data.local.entity.HabitEntry;
 
@@ -30,6 +34,7 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
     private List<HabitWithEntry> items;
     private HabitEntryDao entryDao;
     private HabitDao habitDao;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     public interface OnHabitClickListener {
         void onHabitClick(HabitWithEntry habit);
@@ -76,19 +81,33 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
             holder.checkbox.setChecked(isDone);
 
             holder.checkbox.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                int pos = holder.getAdapterPosition();
+                if (pos == RecyclerView.NO_POSITION) return;
+                final int valueToSave = isChecked ? 1 : 0;
 
-                HabitEntry currentEntry = entryDao.getEntryForDate(habit.id, today);
-
-                if (currentEntry == null) {
-                    currentEntry = new HabitEntry();
-                    currentEntry.habitId = habit.id;
-                    currentEntry.date = today;
-                    currentEntry.value = isChecked ? 1 : 0;
-                    entryDao.insert(currentEntry);
-                } else {
-                    currentEntry.value = isChecked ? 1 : 0;
-                    entryDao.update(currentEntry);
+                // Update the in-memory entry right away so a rebind shows the correct
+                // state; persist to the database on the background thread.
+                HabitWithEntry boundItem = items.get(pos);
+                if (boundItem.entry == null) {
+                    boundItem.entry = new HabitEntry();
+                    boundItem.entry.habitId = habit.id;
+                    boundItem.entry.date = today;
                 }
+                boundItem.entry.value = valueToSave;
+
+                DatabaseClient.databaseExecutor.execute(() -> {
+                    HabitEntry stored = entryDao.getEntryForDate(habit.id, today);
+                    if (stored == null) {
+                        HabitEntry fresh = new HabitEntry();
+                        fresh.habitId = habit.id;
+                        fresh.date = today;
+                        fresh.value = valueToSave;
+                        entryDao.insert(fresh);
+                    } else {
+                        stored.value = valueToSave;
+                        entryDao.update(stored);
+                    }
+                });
             });
 
         } else {
@@ -172,21 +191,26 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
                     int delta = parseOrZero(editDelta.getText().toString());
                     int total = base + delta;
 
-                    HabitEntry entry = entryDao.getEntryForDate(habit.id, today);
-                    if (entry == null) {
-                        entry = new HabitEntry();
-                        entry.habitId = habit.id;
-                        entry.date = today;
-                        entry.value = total;
-                        entryDao.insert(entry);
-                    } else {
-                        entry.value = total;
-                        entryDao.update(entry);
-                    }
-
-                    // Reflect the new value immediately without a full list reload
-                    items.get(adapterPosition).entry = entry;
-                    notifyItemChanged(adapterPosition);
+                    DatabaseClient.databaseExecutor.execute(() -> {
+                        HabitEntry entry = entryDao.getEntryForDate(habit.id, today);
+                        if (entry == null) {
+                            entry = new HabitEntry();
+                            entry.habitId = habit.id;
+                            entry.date = today;
+                            entry.value = total;
+                            entryDao.insert(entry);
+                        } else {
+                            entry.value = total;
+                            entryDao.update(entry);
+                        }
+                        final HabitEntry saved = entry;
+                        // Reflect the new value on the UI thread without a full reload.
+                        mainHandler.post(() -> {
+                            if (adapterPosition < 0 || adapterPosition >= items.size()) return;
+                            items.get(adapterPosition).entry = saved;
+                            notifyItemChanged(adapterPosition);
+                        });
+                    });
                 })
                 .setNegativeButton(R.string.action_cancel, null)
                 .show();
@@ -221,11 +245,18 @@ public class HabitAdapter extends RecyclerView.Adapter<HabitAdapter.ViewHolder> 
     }
 
     public void persistOrder() {
+        // Snapshot the new order on the main thread, then write it on the background thread.
+        final List<Habit> ordered = new ArrayList<>();
         for (int i = 0; i < items.size(); i++) {
             Habit habit = items.get(i).habit;
             habit.sequence = i;
-            habitDao.update(habit);
+            ordered.add(habit);
         }
+        DatabaseClient.databaseExecutor.execute(() -> {
+            for (Habit h : ordered) {
+                habitDao.update(h);
+            }
+        });
     }
 
     class ViewHolder extends RecyclerView.ViewHolder {
