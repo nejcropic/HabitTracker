@@ -1,6 +1,7 @@
 package si.uni_lj.fe.tnuv.habittracker;
 import si.uni_lj.fe.tnuv.habittracker.ui.habits.HabitWithEntry;
 
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -10,6 +11,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.widget.EditText;
 import android.widget.CheckBox;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -50,6 +52,9 @@ public class HabitsFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_habits, container, false);
 
         recyclerView = view.findViewById(R.id.recycler_habits);
+
+        // Top-right ⋮ menu — currently just opens the standalone Settings screen.
+        view.findViewById(R.id.btn_overflow).setOnClickListener(this::showOverflowMenu);
 
         habitDao = DatabaseClient.getInstance(requireContext()).habitDao();
         entryDao = DatabaseClient.getInstance(requireContext()).habitEntryDao();
@@ -92,6 +97,19 @@ public class HabitsFragment extends Fragment {
             }
         };
         new ItemTouchHelper(callback).attachToRecyclerView(recyclerView);
+    }
+
+    private void showOverflowMenu(View anchor) {
+        PopupMenu popup = new PopupMenu(requireContext(), anchor);
+        popup.getMenuInflater().inflate(R.menu.habits_overflow_menu, popup.getMenu());
+        popup.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_settings) {
+                startActivity(new Intent(requireContext(), SettingsActivity.class));
+                return true;
+            }
+            return false;
+        });
+        popup.show();
     }
 
     private void showAddHabitDialog() {

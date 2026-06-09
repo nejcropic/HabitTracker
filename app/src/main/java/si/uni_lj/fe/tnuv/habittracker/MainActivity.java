@@ -63,11 +63,9 @@ public class MainActivity extends AppCompatActivity {
 
             if (id == R.id.nav_home) {
                 selectedFragment = new HabitsFragment();
-            } else if (id == R.id.nav_settings) {
-                selectedFragment = new SettingsFragment();
             } else if (id == R.id.nav_pomodoro) {
                 selectedFragment = new PomodoroFragment();
-            }else {
+            } else {
                 return false;
             }
 

@@ -19,7 +19,9 @@ public class SettingsFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        requireActivity().findViewById(R.id.fab).setVisibility(View.GONE);
+        // SettingsActivity has no FAB; guard against null when not hosted by MainActivity.
+        View fab = requireActivity().findViewById(R.id.fab);
+        if (fab != null) fab.setVisibility(View.GONE);
     }
 
     @Override
